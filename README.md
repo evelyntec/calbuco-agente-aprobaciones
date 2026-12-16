@@ -83,7 +83,16 @@ Si el paso 11 responde `Cannot POST`, n8n todavía está activando los webhooks:
 
 Para usarlo de verdad, se cambia el valor de la credencial **Token webhook Calbuco** en n8n y se usa ese mismo valor en `%TOKEN%`.
 
-**Acceso desde fuera del equipo (opcional).** Con ngrok instalado: `ngrok http 5690`. Se copia la dirección https que muestra en `URL_PUBLICA` dentro de `.env` (terminada en `/`) y se aplica con `docker compose up -d`. La misma petición del paso 12 funciona cambiando `http://localhost:5690` por esa dirección.
+**Acceso desde fuera del equipo (opcional).** Se usa ngrok con una cuenta gratuita, que trae un dominio fijo (`<dominio>.ngrok-free.dev`, en dashboard.ngrok.com › Domains). El authtoken se guarda solo en el equipo, nunca en el repositorio.
+
+```
+ngrok config add-authtoken <authtoken>
+ngrok http 5690 --url https://<dominio>.ngrok-free.dev
+```
+
+La ventana debe quedar abierta y mostrar `Session Status online` y `Forwarding ... -> http://localhost:5690`. La misma petición del paso 12 funciona cambiando `http://localhost:5690` por `https://<dominio>.ngrok-free.dev`. Si se quiere que n8n muestre esa dirección en sus webhooks, se copia en `URL_PUBLICA` dentro de `.env` (terminada en `/`) y se aplica con `docker compose up -d`.
+
+Dirección usada en la demostración: `https://aptly-surround-moneybags.ngrok-free.dev`. Prueba del 16-12-2026 a las 15:50: sin token respondió 403 y con token 200 en 6 segundos (ejecución 48). Fuera de las demostraciones, el túnel se mantiene apagado.
 
 ## 4. Uso
 
