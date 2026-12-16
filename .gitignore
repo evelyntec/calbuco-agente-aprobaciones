@@ -1,0 +1,5 @@
+# Nunca al repositorio: claves, tokens y datos locales
+.env
+secretos/
+registros/
+*.log
