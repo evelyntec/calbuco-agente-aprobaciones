@@ -1,0 +1,7 @@
+{
+  "folio": "F-802",
+  "proveedor": "P-102",
+  "mensaje": "Hola, ¿en qué va la factura F-802 de P-102? ¿Ya la revisó Finanzas?",
+  "canal": "correo",
+  "remitente": "proveedor P-102"
+}

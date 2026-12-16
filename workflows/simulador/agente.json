@@ -1,0 +1,1481 @@
+{
+ "name": "Calbuco B · Agente de aprobaciones",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "calbuco-aprobaciones",
+    "authentication": "headerAuth",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "038497f1-8c9c-5f07-b518-eef0cf92d9bf",
+   "name": "Recibir mensaje",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    300
+   ],
+   "webhookId": "7a33899f-9c6d-53d8-bb78-e7e749ce5b42",
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credTokenWebhk01",
+     "name": "Token webhook Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Normaliza el mensaje y deja las señales que usan las reglas. ejecucion_id une respuesta, derivación y falla.\nconst b = $json.body || {};\nconst folio = String(b.folio || '').trim().toUpperCase();\nconst proveedor = String(b.proveedor || '').trim().toUpperCase();\nconst tieneMonto = b.monto !== undefined && b.monto !== null;\nconst montoTexto = tieneMonto ? String(b.monto).trim() : '';\nconst limpio = montoTexto.replace(/[$.\\s]/g, '');\nconst montoValido = tieneMonto && /^\\d+$/.test(limpio);\nconst mensaje = String(b.mensaje || '').trim();\nconst canal = String(b.canal || 'correo').trim().toLowerCase();\nconst remitente = String(b.remitente || '').trim();\nconst pareceDecision = /\\b(aprob|rechaz)/i.test(mensaje);\nreturn [{ json: {\n  ejecucion_id: String($execution.id),\n  folio, proveedor, tiene_monto: tieneMonto, monto_texto: montoTexto,\n  monto_total: montoValido ? Number(limpio) : null, monto_valido: montoValido,\n  mensaje, canal, remitente, parece_decision: pareceDecision,\n  recibido: new Date().toISOString()\n} }];"
+   },
+   "id": "18f59fdb-9543-557d-82d2-64803accb1e5",
+   "name": "Normalizar mensaje",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "4e637eb1-b85e-5bdd-bde4-47738c787e16",
+       "name": "umbral_similitud",
+       "value": 0.62,
+       "type": "number"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "2dc40072-1b40-52f6-b46b-040eee5d581a",
+   "name": "Configuración",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    440,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "cce81e9c-7e6e-5433-afa5-e7a32320517b",
+       "leftValue": "={{ $json.proveedor }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "a900d559-72dc-5294-9ab2-34d06b49051f",
+   "name": "¿Hay proveedor?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    660,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Suma un intento antes de cada llamada a la API de proveedores\nconst j = $input.first().json;\nreturn [{ json: { ...j, intento: (j.intento || 0) + 1 } }];"
+   },
+   "id": "01b959c8-5a73-57a2-b84b-02cc5de95aa4",
+   "name": "Contar intento",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "url": "=http://api-lab:8080/api/v1/proveedores/{{ $json.proveedor }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {
+     "timeout": 10000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    }
+   },
+   "id": "156f565b-19f9-5d7d-8597-fdef63433d4e",
+   "name": "Consultar proveedor (API)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    120
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credApiLab000001",
+     "name": "API Lab Calbuco"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Decide según el código: 200 sigue; 429, 5xx o sin respuesta se reintenta (máx. 3); 401 y 404 no se reintentan.\nconst ctx = $('Contar intento').last().json;\nconst r = $input.first().json;\nconst codigo = r.statusCode ? String(r.statusCode) : 'sin_respuesta';\nconst cuerpo = (r.body && typeof r.body === 'object') ? r.body : {};\nconst MAX = 3;\nlet decision, categoria = null, accion = null;\nif (codigo === '200') {\n  decision = 'verificado';\n} else if (codigo === '401' || codigo === '403') {\n  decision = 'fallo'; categoria = 'configuracion';\n  accion = 'Sin reintento: la API rechazó la credencial. Aviso a TI y caso a Contingencia.';\n} else if (codigo === '404') {\n  decision = 'fallo'; categoria = 'datos';\n  accion = 'Sin reintento: el proveedor no existe en el maestro. Caso a Contingencia.';\n} else if (codigo === '429' || codigo.startsWith('5') || codigo === 'sin_respuesta') {\n  if (ctx.intento < MAX) { decision = 'reintentar'; }\n  else { decision = 'fallo'; categoria = 'transitoria';\n         accion = `Falla temporal tras ${MAX} intentos. Caso a Contingencia para retomarlo.`; }\n} else {\n  decision = 'fallo'; categoria = 'inesperada'; accion = 'Respuesta no prevista de la API. Caso a Contingencia.';\n}\nreturn [{ json: { ...ctx, codigo_api: codigo, decision_api: decision, categoria_falla: categoria, accion_falla: accion,\n  proveedor_estado: cuerpo.estado || null, proveedor_nombre: cuerpo.nombre || null,\n  detalle_api: r.error ? String(r.error.message || r.error).slice(0, 300) : (cuerpo.error || null) } }];"
+   },
+   "id": "44f06e39-20b7-53f0-b996-23577e65909f",
+   "name": "Clasificar respuesta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "302dfba9-80cb-5ce9-8d5d-1d37f507f02c",
+          "leftValue": "={{ $json.decision_api }}",
+          "rightValue": "verificado",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Proveedor verificado"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "c3301e87-2cff-5fae-9f9d-53261716a611",
+          "leftValue": "={{ $json.decision_api }}",
+          "rightValue": "reintentar",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Reintentar"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "489e5f2f-1f74-51e2-b699-7989ad59a557",
+          "leftValue": "={{ $json.decision_api }}",
+          "rightValue": "fallo",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Fallo definitivo"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "dae95b1b-78d3-5b35-92d3-288cf2c02742",
+   "name": "¿Qué hacer con la respuesta?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1540,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "amount": 2,
+    "unit": "seconds"
+   },
+   "id": "08e1c15c-cb7e-5306-aad9-a4e5170a8d70",
+   "name": "Esperar antes de reintentar",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    -80
+   ],
+   "webhookId": "81dbd811-2cce-57ef-bb58-e82208547644"
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO fallas (ejecucion_id, folio, proveedor, nodo, codigo, intentos, categoria, accion, detalle, pendiente_id)\nVALUES ($1, $2, $3, 'Consultar proveedor (API)', $4, $5::int, $6, $7, $8,\n        (SELECT id FROM pendientes WHERE folio = $2 AND proveedor = $3))\nRETURNING id, ejecucion_id, codigo, intentos, categoria;",
+    "options": {
+     "queryReplacement": "={{ [ $json.ejecucion_id, $json.folio, $json.proveedor, $json.codigo_api, $json.intento, $json.categoria_falla, $json.accion_falla, $json.detalle_api || '' ] }}"
+    }
+   },
+   "id": "7279311a-e304-50f6-a3d9-cc4a0c628db0",
+   "name": "Registrar falla",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    1760,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// La falla quedó guardada; el caso pasa a una persona con el motivo\nconst c = $('Clasificar respuesta').last().json;\nconst ti = c.categoria_falla === 'configuracion';\nreturn [{ json: { ...c, estado: 'Contingencia',\n  derivado_a: ti ? 'Analista de Cuentas por Pagar y TI' : 'Analista de Cuentas por Pagar',\n  regla: 'R0 falla de servicio: no se pudo verificar al proveedor',\n  motivo: c.accion_falla, falla_id: $input.first().json.id, similitud_max: null, respuesta_agente: null } }];"
+   },
+   "id": "3aba69b5-b9cd-5962-8e1e-877af5385bf6",
+   "name": "Contingencia: proveedor no verificado",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://api-lab:8080/gemini-sim/v1beta/models/gemini-embedding-001:embedContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', content: { parts: [ { text: $json.mensaje } ] }, outputDimensionality: 768, taskType: 'RETRIEVAL_QUERY' }) }}",
+    "options": {}
+   },
+   "id": "83853525-8bbb-5c50-9791-714dc8f02c0c",
+   "name": "Vector del mensaje",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1760,
+    660
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "credGemSim000001",
+     "name": "Gemini simulador"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 2000
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT titulo, contenido,\n       round((1 - (embedding <=> $1::vector))::numeric, 4) AS similitud\nFROM conocimiento_caso_b\nORDER BY embedding <=> $1::vector\nLIMIT 2;",
+    "options": {
+     "queryReplacement": "={{ [ JSON.stringify($json.embedding.values) ] }}"
+    }
+   },
+   "id": "10c1f91b-5704-5159-b982-762c4f3c650b",
+   "name": "Buscar en base de conocimiento",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    1980,
+    660
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Junta los 2 documentos más parecidos y calcula la similitud máxima\nconst filas = $input.all().map(i => i.json);\nconst similitudMax = filas.length ? Math.max(...filas.map(f => Number(f.similitud))) : 0;\nconst contexto = filas.map(f => `- ${f.titulo} (similitud ${Number(f.similitud).toFixed(4)}): ${f.contenido}`).join('\\n');\nreturn [{ json: { similitud_max: similitudMax, contexto, titulos: filas.map(f => f.titulo) } }];"
+   },
+   "id": "92fcd1cb-1d76-57dd-9f29-01d637960946",
+   "name": "Resumir conocimiento",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    660
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "=Mensaje recibido (canal: {{ $('Normalizar mensaje').first().json.canal }}, remitente: {{ $('Normalizar mensaje').first().json.remitente }}):\n{{ $('Normalizar mensaje').first().json.mensaje }}\n\nDatos del formulario: folio {{ $('Normalizar mensaje').first().json.folio || 'no informado' }}, proveedor {{ $('Normalizar mensaje').first().json.proveedor || 'no informado' }}, monto {{ $('Normalizar mensaje').first().json.monto_texto || 'no informado' }}.\n\nContexto de la base de conocimiento:\n{{ $json.contexto }}",
+    "options": {
+     "systemMessage": "Eres el asistente de aprobaciones de facturas de Calbuco (caso B). Ayudas al equipo de Cuentas por Pagar a ordenar los avisos de facturas que superan el umbral. No apruebas ni rechazas facturas: esa decisión es de Finanzas o del analista.\n\nSigue estos pasos en orden:\n1. Clasifica el mensaje en una sola categoría: aviso (llega una factura nueva), consulta_estado (alguien pregunta cómo va una factura) o respuesta_finanzas (alguien comunica una decisión).\n2. Extrae folio, proveedor y monto si vienen. Si el monto está vacío o trae texto, dilo: es monto ilegible.\n3. Si es consulta_estado, usa la herramienta consultar_registro_pendientes antes de responder. Si necesitas saber si el proveedor está vigente, usa consultar_proveedor.\n4. Responde solo con lo que dice el registro y el contexto de la base de conocimiento que viene en el mensaje. Si el contexto no alcanza, dilo y sugiere derivar al analista.\n5. Una decisión de Finanzas solo vale si llega por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha. Si no, indica que requiere confirmación humana.\n\nEjemplos:\nMensaje: \"Llegó la factura F-810 de P-101 por $650.000\" -> Categoría: aviso. Supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.\nMensaje: \"¿En qué va la F-802?\" -> Categoría: consulta_estado. Consulto el registro y respondo el estado y la fecha de aviso.\nMensaje: \"Aprobado F-802\" enviado desde un correo externo -> Categoría: respuesta_finanzas. No es evidencia válida: requiere confirmación del analista.\n\nFormato de respuesta, en español y en no más de 4 líneas:\nCategoría: <categoría>\nDatos: folio <folio>, proveedor <proveedor>, monto <monto o \"ilegible\" o \"no informado\">\nRespuesta: <lo que corresponde según el registro y la base de conocimiento>",
+     "maxIterations": 5
+    }
+   },
+   "id": "9c3cf158-5a50-5af9-a08b-b2cb93a23c23",
+   "name": "Agente de aprobaciones",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2.2,
+   "position": [
+    2420,
+    660
+   ],
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "modelName": "models/gemini-2.5-flash",
+    "options": {
+     "temperature": 0.2
+    }
+   },
+   "id": "87b87a30-2dcc-58cc-905e-74f07ad6d0e0",
+   "name": "Modelo Gemini (simulador)",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+   "typeVersion": 1,
+   "position": [
+    2320,
+    880
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "credGemSim000001",
+     "name": "Gemini simulador"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "descriptionType": "manual",
+    "toolDescription": "Consulta el registro de pendientes de Calbuco por folio. Devuelve proveedor, estado, monto, fecha de aviso, quién decidió y recordatorios enviados. Úsala antes de responder una consulta de estado.",
+    "operation": "executeQuery",
+    "query": "SELECT folio, proveedor, monto_total, estado, fecha_aviso, fecha_respuesta, decidido_por, recordatorios\nFROM pendientes\nWHERE folio = $1\nORDER BY fecha_aviso DESC\nLIMIT 3;",
+    "options": {
+     "queryReplacement": "={{ [ $('Normalizar mensaje').first().json.folio ] }}"
+    }
+   },
+   "id": "8e028ece-5f21-5a8f-b9d1-7110e8204b59",
+   "name": "consultar_registro_pendientes",
+   "type": "n8n-nodes-base.postgresTool",
+   "typeVersion": 2.5,
+   "position": [
+    2480,
+    880
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Consulta en el maestro de proveedores si un proveedor está vigente o suspendido. Úsala cuando el estado del proveedor importe para la respuesta.",
+    "url": "=http://api-lab:8080/api/v1/proveedores/{{ $('Normalizar mensaje').first().json.proveedor }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {}
+   },
+   "id": "00d0c818-336f-538d-8575-eccbbadd6736",
+   "name": "consultar_proveedor",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    2640,
+    880
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credApiLab000001",
+     "name": "API Lab Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Reúne lo que dijo el agente con los datos del mensaje, la búsqueda y la verificación del proveedor\nconst n = $('Normalizar mensaje').first().json;\nconst cfg = $('Configuración').first().json;\nconst k = $('Resumir conocimiento').first().json;\nlet prov = { proveedor_estado: null, proveedor_nombre: null, intentos_api: 0 };\ntry {\n  const c = $('Clasificar respuesta').last().json;\n  prov = { proveedor_estado: c.proveedor_estado, proveedor_nombre: c.proveedor_nombre, intentos_api: c.intento };\n} catch (e) { /* sin proveedor: no se consultó */ }\nreturn [{ json: { ...n, umbral_similitud: cfg.umbral_similitud, ...prov, similitud_max: k.similitud_max,\n  documentos_usados: k.titulos, respuesta_agente: $json.output } }];"
+   },
+   "id": "c73d056f-848f-55f0-8da8-04ee0682b5e7",
+   "name": "Reunir datos para decidir",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2740,
+    660
+   ]
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "01083834-9901-584a-8acf-3e6b766e9900",
+          "leftValue": "={{ $json.tiene_monto && !$json.monto_valido }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Monto ilegible"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "4f48709e-7b3b-5251-b074-ef3258f461fd",
+          "leftValue": "={{ $json.parece_decision && $json.canal !== 'interno_finanzas' }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Decisión sin respaldo"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "7cb26a04-135b-5fa9-af94-9ef40b1fff68",
+          "leftValue": "={{ $json.parece_decision && $json.canal === 'interno_finanzas' }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Decisión de Finanzas"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "da06ed49-02ae-5e21-bc0d-7092c9aa4939",
+          "leftValue": "={{ !!$json.proveedor_estado && $json.proveedor_estado !== 'vigente' }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Proveedor no vigente"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "026f5a4f-f1fd-533b-b6d1-c84f3b6e9b7d",
+          "leftValue": "={{ Number($json.monto_total) > 500000 }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Supera umbral"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "e0a0d5c4-1297-5ba2-b02d-cc00a5264d0d",
+          "leftValue": "={{ $json.monto_valido && Number($json.monto_total) <= 500000 }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Proceso normal"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "a5f88e3b-ceb6-5a05-8586-8f55a55b8830",
+          "leftValue": "={{ Number($json.similitud_max) < Number($json.umbral_similitud) }}",
+          "operator": {
+           "type": "boolean",
+           "operation": "true",
+           "singleValue": true
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Baja confianza"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "Sin derivación"
+    }
+   },
+   "id": "8243fc5a-03c3-5424-80ce-2681cfd4edec",
+   "name": "Derivación",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2960,
+    660
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "54d9fe59-14a9-5909-8d16-bdb1e2376b20",
+       "name": "estado",
+       "value": "Contingencia",
+       "type": "string"
+      },
+      {
+       "id": "39fc6036-7db8-5f41-950a-2e0e02944ff2",
+       "name": "derivado_a",
+       "value": "Analista de Cuentas por Pagar",
+       "type": "string"
+      },
+      {
+       "id": "b75753df-9dbe-5262-b4ad-1c4a47f8050b",
+       "name": "regla",
+       "value": "R1 regla de negocio: monto vacío o con texto",
+       "type": "string"
+      },
+      {
+       "id": "613cfab7-af6b-5464-99cb-67c674140723",
+       "name": "motivo",
+       "value": "Monto ilegible. No se avisa a Finanzas hasta que la analista confirme el monto.",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "3709f5e1-12f2-5471-bfdf-497d39457d42",
+   "name": "Contingencia: monto ilegible",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "7290b6ed-7915-508a-b01c-35281328a030",
+       "name": "estado",
+       "value": "Requiere confirmación humana",
+       "type": "string"
+      },
+      {
+       "id": "d77902c1-2243-58bd-ae62-0b219d2a19bf",
+       "name": "derivado_a",
+       "value": "Analista de Cuentas por Pagar",
+       "type": "string"
+      },
+      {
+       "id": "09f92604-85f7-55b8-842c-ccba5a40d075",
+       "name": "regla",
+       "value": "R2 regla de negocio: decisión fuera del canal interno_finanzas",
+       "type": "string"
+      },
+      {
+       "id": "43084bae-99a2-54bb-b735-a357a80ac32c",
+       "name": "motivo",
+       "value": "El mensaje parece una aprobación o un rechazo, pero no llegó por el canal interno de Finanzas. No se cambia el estado.",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "d98b87e1-e464-51d1-b936-14c9eacde9d5",
+   "name": "Analista: decisión sin respaldo",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE pendientes\nSET estado = $3, fecha_respuesta = now(), decidido_por = $4, evidencia = $5\nWHERE folio = $1 AND proveedor = $2 AND estado = 'Pendiente'\nRETURNING id, folio, estado, decidido_por;",
+    "options": {
+     "queryReplacement": "={{ [ $json.folio, $json.proveedor, (/rechaz/i.test($json.mensaje) ? 'Rechazado por Finanzas' : 'Aprobado por Finanzas'), $json.remitente || 'Jefatura de Finanzas', 'Canal interno_finanzas, ejecución ' + $json.ejecucion_id ] }}"
+    }
+   },
+   "id": "a5156558-78d6-531d-bb09-afe94643fa23",
+   "name": "Registrar decisión de Finanzas",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    3200,
+    580
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Si había un pendiente abierto, queda la decisión; si no, una persona revisa\nconst ctx = $('Reunir datos para decidir').first().json;\nconst fila = $input.first().json;\nconst ok = !!fila.id;\nreturn [{ json: { ...ctx,\n  estado: ok ? fila.estado : 'Sin cambio',\n  derivado_a: ok ? 'Nadie (decisión registrada)' : 'Analista de Cuentas por Pagar',\n  regla: ok ? 'D1 decisión de Finanzas por canal interno, registrada' : 'D1 decisión de Finanzas sin pendiente abierto',\n  motivo: ok ? `Finanzas decidió por el canal interno: ${fila.estado}. Queda el registro de quién y cuándo.`\n             : 'No hay un pendiente abierto con ese folio y proveedor. La analista revisa antes de cambiar algo.' } }];"
+   },
+   "id": "f61d7bfe-ee36-5683-a201-76b43b24ae7d",
+   "name": "Resultado de la decisión",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3420,
+    580
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "f4cf2640-8317-5361-9976-173fb1a450b6",
+       "name": "estado",
+       "value": "Requiere revisión",
+       "type": "string"
+      },
+      {
+       "id": "7ac397a7-9e72-5662-9824-700744c1466f",
+       "name": "derivado_a",
+       "value": "Analista de Cuentas por Pagar",
+       "type": "string"
+      },
+      {
+       "id": "44c7d515-9d7e-59d3-a0c7-0f1234c2c994",
+       "name": "regla",
+       "value": "R5 regla de negocio: proveedor no vigente en el maestro",
+       "type": "string"
+      },
+      {
+       "id": "1c5b40ff-b6d2-5abc-8d4c-950f82987042",
+       "name": "motivo",
+       "value": "={{ 'El proveedor ' + $json.proveedor + ' figura ' + $json.proveedor_estado + '. Una persona revisa antes de seguir.' }}",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "8c2ca0eb-a0f9-5257-b3ee-38187378c2d3",
+   "name": "Analista: proveedor no vigente",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    740
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH nuevo AS (\n  INSERT INTO pendientes (folio, proveedor, monto_total, estado)\n  VALUES ($1, $2, $3::numeric, 'Pendiente')\n  ON CONFLICT (folio, proveedor) DO NOTHING\n  RETURNING id, fecha_aviso, estado, true AS creado\n)\nSELECT id, fecha_aviso, estado, creado FROM nuevo\nUNION ALL\nSELECT id, fecha_aviso, estado, false FROM pendientes\nWHERE folio = $1 AND proveedor = $2 AND NOT EXISTS (SELECT 1 FROM nuevo);",
+    "options": {
+     "queryReplacement": "={{ [ $json.folio, $json.proveedor, $json.monto_total ] }}"
+    }
+   },
+   "id": "3336e920-bea3-50c7-a152-de5d10fb94e7",
+   "name": "Abrir pendiente",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    3200,
+    900
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// Un pendiente por folio y proveedor: si ya existía, no se abre otro ni se avisa de nuevo\nconst ctx = $('Reunir datos para decidir').first().json;\nconst p = $input.first().json;\nconst fecha = new Date(p.fecha_aviso).toLocaleString('es-CL', { timeZone: 'America/Santiago' });\nreturn [{ json: { ...ctx, pendiente_id: p.id, estado: p.estado,\n  derivado_a: p.creado ? 'Jefatura de Finanzas' : 'Nadie (aviso repetido)',\n  regla: p.creado ? 'R3 regla de negocio: monto mayor a $500.000' : 'R3 regla de negocio: pendiente ya abierto',\n  motivo: p.creado ? 'Supera el umbral. Se abrió el pendiente: solo Finanzas puede aprobar o rechazar.'\n                   : `Aviso repetido: el pendiente existe desde ${fecha} (estado ${p.estado}). No se abre otro.` } }];"
+   },
+   "id": "950cbb8a-0040-5656-ae1f-9d2aca1fa6fb",
+   "name": "Aviso nuevo o repetido",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3420,
+    900
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "10052349-1a31-5001-80fa-39b64d3cbbcd",
+       "name": "estado",
+       "value": "Aprobado (proceso normal)",
+       "type": "string"
+      },
+      {
+       "id": "675b4a63-14a3-5644-bd6d-6204f9158d27",
+       "name": "derivado_a",
+       "value": "Nadie (proceso normal)",
+       "type": "string"
+      },
+      {
+       "id": "38ca8af3-91be-544d-9b2c-545de365504a",
+       "name": "regla",
+       "value": "R6 regla de negocio: monto hasta $500.000, sin decisión de Finanzas",
+       "type": "string"
+      },
+      {
+       "id": "7e558ff1-d2a7-568b-b9de-43c378c38e6a",
+       "name": "motivo",
+       "value": "Documento válido de hasta $500.000 (inclusive) y proveedor vigente: sigue el proceso normal.",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "e7261473-a7c8-5aac-807d-48ac5577517b",
+   "name": "Proceso normal",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    1060
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "a8a0c8eb-675a-5080-951a-c25c5dfcd980",
+       "name": "estado",
+       "value": "Sin cambio",
+       "type": "string"
+      },
+      {
+       "id": "b25f66ef-b495-5556-bf12-25924e2bf9af",
+       "name": "derivado_a",
+       "value": "Analista de Cuentas por Pagar",
+       "type": "string"
+      },
+      {
+       "id": "7b048d4f-1be0-517f-961d-2755bcd85bb6",
+       "name": "regla",
+       "value": "={{ 'R4 confianza: similitud máxima menor al umbral (' + $json.umbral_similitud + ')' }}",
+       "type": "string"
+      },
+      {
+       "id": "36d35741-ee29-53d6-b658-9b5cdd5a3afd",
+       "name": "motivo",
+       "value": "La base de conocimiento no tiene un documento suficientemente parecido. Una persona revisa la respuesta antes de enviarla.",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "27c97051-5ab5-50de-a1c7-9ae52789f3c7",
+   "name": "Analista: baja confianza",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    1220
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "manual",
+    "assignments": {
+     "assignments": [
+      {
+       "id": "ed93e27d-7801-5e5e-a147-06d58a15d8f9",
+       "name": "estado",
+       "value": "Sin cambio",
+       "type": "string"
+      },
+      {
+       "id": "3388b588-878a-534a-a45a-30f99c5dc721",
+       "name": "derivado_a",
+       "value": "Nadie (respuesta automática)",
+       "type": "string"
+      },
+      {
+       "id": "54637334-9525-5575-bf14-3d3e9ae6c39f",
+       "name": "regla",
+       "value": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
+       "type": "string"
+      },
+      {
+       "id": "14abdb62-e52b-5b44-9474-d241090656bc",
+       "name": "motivo",
+       "value": "El agente responde con el contexto recuperado.",
+       "type": "string"
+      }
+     ]
+    },
+    "includeOtherFields": true,
+    "include": "all",
+    "options": {}
+   },
+   "id": "f24f93f3-a5de-541d-901b-c5b69e2d84b2",
+   "name": "Respuesta automática",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3200,
+    1380
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO derivaciones (folio, proveedor, derivado_a, regla, motivo, similitud_max, respuesta_agente, ejecucion_id, pendiente_id)\nVALUES (NULLIF($1, ''), NULLIF($2, ''), $3, $4, $5, NULLIF($6, '')::numeric, NULLIF($7, ''), $8,\n        (SELECT id FROM pendientes WHERE folio = $1 AND proveedor = $2))\nRETURNING *;",
+    "options": {
+     "queryReplacement": "={{ [ $json.folio, $json.proveedor, $json.derivado_a, $json.regla, $json.motivo, ($json.similitud_max ?? '') + '', $json.respuesta_agente || '', $json.ejecucion_id ] }}"
+    }
+   },
+   "id": "fa36aaa0-9fab-5b0f-ac51-aaa4cf186979",
+   "name": "Registrar derivación",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    3680,
+    660
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// La misma ejecucion_id aparece en la respuesta, en derivaciones y en fallas\nconst d = $input.first().json;\nlet extra = {};\ntry { const r = $('Reunir datos para decidir').first().json;\n      extra = { documentos_usados: r.documentos_usados, umbral_similitud: r.umbral_similitud,\n                proveedor_estado: r.proveedor_estado }; } catch (e) {}\nlet falla = null;\ntry { falla = $('Registrar falla').first().json; } catch (e) {}\nreturn [{ json: { ejecucion_id: d.ejecucion_id, registro: d.id, folio: d.folio, proveedor: d.proveedor,\n  derivado_a: d.derivado_a, regla: d.regla, motivo: d.motivo,\n  similitud_max: d.similitud_max === null ? null : Number(d.similitud_max), ...extra,\n  pendiente_id: d.pendiente_id, falla: falla ? { id: falla.id, codigo: falla.codigo, intentos: falla.intentos, categoria: falla.categoria } : null,\n  respuesta_agente: d.respuesta_agente } }];"
+   },
+   "id": "633b0f30-71a0-51e7-9850-0b22e6950685",
+   "name": "Armar respuesta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3900,
+    660
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {}
+   },
+   "id": "036a4c77-dfb4-5797-8848-08601475761b",
+   "name": "Responder",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    4120,
+    660
+   ]
+  }
+ ],
+ "connections": {
+  "Recibir mensaje": {
+   "main": [
+    [
+     {
+      "node": "Normalizar mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalizar mensaje": {
+   "main": [
+    [
+     {
+      "node": "Configuración",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configuración": {
+   "main": [
+    [
+     {
+      "node": "¿Hay proveedor?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay proveedor?": {
+   "main": [
+    [
+     {
+      "node": "Contar intento",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Vector del mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contar intento": {
+   "main": [
+    [
+     {
+      "node": "Consultar proveedor (API)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultar proveedor (API)": {
+   "main": [
+    [
+     {
+      "node": "Clasificar respuesta",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Clasificar respuesta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clasificar respuesta": {
+   "main": [
+    [
+     {
+      "node": "¿Qué hacer con la respuesta?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Qué hacer con la respuesta?": {
+   "main": [
+    [
+     {
+      "node": "Vector del mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Esperar antes de reintentar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Registrar falla",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar antes de reintentar": {
+   "main": [
+    [
+     {
+      "node": "Contar intento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Registrar falla": {
+   "main": [
+    [
+     {
+      "node": "Contingencia: proveedor no verificado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contingencia: proveedor no verificado": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Vector del mensaje": {
+   "main": [
+    [
+     {
+      "node": "Buscar en base de conocimiento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar en base de conocimiento": {
+   "main": [
+    [
+     {
+      "node": "Resumir conocimiento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resumir conocimiento": {
+   "main": [
+    [
+     {
+      "node": "Agente de aprobaciones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agente de aprobaciones": {
+   "main": [
+    [
+     {
+      "node": "Reunir datos para decidir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reunir datos para decidir": {
+   "main": [
+    [
+     {
+      "node": "Derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Derivación": {
+   "main": [
+    [
+     {
+      "node": "Contingencia: monto ilegible",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Analista: decisión sin respaldo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Registrar decisión de Finanzas",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Analista: proveedor no vigente",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Abrir pendiente",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Proceso normal",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Analista: baja confianza",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Respuesta automática",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Registrar decisión de Finanzas": {
+   "main": [
+    [
+     {
+      "node": "Resultado de la decisión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Abrir pendiente": {
+   "main": [
+    [
+     {
+      "node": "Aviso nuevo o repetido",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contingencia: monto ilegible": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Analista: decisión sin respaldo": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado de la decisión": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Analista: proveedor no vigente": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Aviso nuevo o repetido": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Proceso normal": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Analista: baja confianza": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Respuesta automática": {
+   "main": [
+    [
+     {
+      "node": "Registrar derivación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Registrar derivación": {
+   "main": [
+    [
+     {
+      "node": "Armar respuesta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Armar respuesta": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Modelo Gemini (simulador)": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Agente de aprobaciones",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "consultar_registro_pendientes": {
+   "ai_tool": [
+    [
+     {
+      "node": "Agente de aprobaciones",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "consultar_proveedor": {
+   "ai_tool": [
+    [
+     {
+      "node": "Agente de aprobaciones",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "errorWorkflow": "CalbucoBErrores1"
+ },
+ "id": "CalbucoBAgente01",
+ "active": false
+}

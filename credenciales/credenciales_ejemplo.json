@@ -1,0 +1,51 @@
+[
+  {
+    "id": "credPgCalbuco001",
+    "name": "Postgres Calbuco",
+    "type": "postgres",
+    "data": {
+      "host": "pgvector",
+      "database": "lab_rag",
+      "user": "lab",
+      "password": "lab-pgvector-2026",
+      "port": 5432,
+      "ssl": "disable"
+    }
+  },
+  {
+    "id": "credApiLab000001",
+    "name": "API Lab Calbuco",
+    "type": "httpHeaderAuth",
+    "data": {
+      "name": "X-API-Key",
+      "value": "lab-key-2026"
+    }
+  },
+  {
+    "id": "credGemSim000001",
+    "name": "Gemini simulador",
+    "type": "googlePalmApi",
+    "data": {
+      "host": "http://api-lab:8080/gemini-sim",
+      "apiKey": "lab-gemini-2026"
+    }
+  },
+  {
+    "id": "credGemReal00001",
+    "name": "Gemini real",
+    "type": "googlePalmApi",
+    "data": {
+      "host": "https://generativelanguage.googleapis.com",
+      "apiKey": "PEGAR_AQUI_TU_CLAVE_DE_GOOGLE_AI_STUDIO"
+    }
+  },
+  {
+    "id": "credTokenWebhk01",
+    "name": "Token webhook Calbuco",
+    "type": "httpHeaderAuth",
+    "data": {
+      "name": "X-Calbuco-Token",
+      "value": "cambiar-este-token"
+    }
+  }
+]

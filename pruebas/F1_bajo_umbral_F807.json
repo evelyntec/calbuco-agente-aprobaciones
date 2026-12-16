@@ -1,0 +1,8 @@
+{
+  "folio": "F-807",
+  "proveedor": "P-101",
+  "monto": "$320.000",
+  "mensaje": "Aviso de factura F-807 de P-101 por $320.000.",
+  "canal": "correo",
+  "remitente": "recepcion de documentos"
+}

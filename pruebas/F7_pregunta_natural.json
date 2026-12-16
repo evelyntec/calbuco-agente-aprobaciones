@@ -1,0 +1,5 @@
+{
+  "mensaje": "Si una factura llega dos veces con el mismo folio y proveedor, ¿se abre otro pendiente?",
+  "canal": "correo",
+  "remitente": "analista"
+}

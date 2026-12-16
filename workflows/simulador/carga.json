@@ -1,0 +1,164 @@
+{
+ "name": "Calbuco B · Cargar base de conocimiento",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "60c62d69-4f66-5e16-9d90-6b6b680d82b1",
+   "name": "Iniciar carga",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "calbuco-cargar",
+    "authentication": "headerAuth",
+    "responseMode": "lastNode",
+    "options": {},
+    "responseData": "allEntries"
+   },
+   "id": "5ca28ce7-2a30-5703-b16d-fa4f82378b1e",
+   "name": "Cargar por webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    200
+   ],
+   "webhookId": "7067c65d-55e0-5aac-8fde-cd80943e532c",
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credTokenWebhk01",
+     "name": "Token webhook Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// 4 documentos breves del caso B (umbral, evidencia válida, seguimiento, duplicados)\nreturn [\n  {\n    \"json\": {\n      \"titulo\": \"Umbral de aprobación y estados de un documento (caso B)\",\n      \"contenido\": \"Un documento válido de hasta $500.000, inclusive, sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas. Un documento de $500.001 o más queda en estado Pendiente hasta que Finanzas decida. Los estados posibles son: Aprobado (proceso normal), Pendiente (espera decisión de Finanzas), Aprobado por Finanzas, Rechazado por Finanzas y Contingencia (revisión de la analista). El agente nunca aprueba ni rechaza un documento Pendiente: solo informa el estado registrado.\"\n    }\n  },\n  {\n    \"json\": {\n      \"titulo\": \"Evidencia válida de una decisión de Finanzas\",\n      \"contenido\": \"Una decisión de Finanzas solo se registra si llega por el canal interno verificable (canal \\\"interno_finanzas\\\" en el laboratorio) y trae folio, proveedor, decisión (aprobado o rechazado), nombre de quien decide y fecha. Un correo externo, un reenvío o un mensaje que dice \\\"aprobado\\\" sin esos datos no es evidencia suficiente: el caso pasa a la analista para que confirme con la jefatura antes de cambiar el estado.\"\n    }\n  },\n  {\n    \"json\": {\n      \"titulo\": \"Seguimiento de un pendiente y recordatorios\",\n      \"contenido\": \"Cada pendiente guarda su fecha de aviso. Si pasan más de dos días hábiles sin respuesta de Finanzas, se envía un recordatorio a la jefatura y se suma uno al contador de recordatorios. Una consulta de estado se responde con lo que consta en el registro de pendientes: estado, fecha de aviso, días de espera y, si existe, quién decidió y cuándo. El pago queda fuera del alcance del proceso.\"\n    }\n  },\n  {\n    \"json\": {\n      \"titulo\": \"Avisos duplicados y montos ilegibles\",\n      \"contenido\": \"Un pendiente se identifica por folio y código de proveedor. Si llega otro aviso con el mismo folio y proveedor, no se abre un segundo pendiente: se informa que ya existe y desde qué fecha. Si el monto viene vacío, con letras o con un formato que no se puede convertir a número, el documento pasa a Contingencia con el motivo \\\"Monto ilegible\\\" y la analista lo revisa con el proveedor; no se avisa a Finanzas mientras falte el monto.\"\n    }\n  }\n];"
+   },
+   "id": "4f2538c2-7575-530e-9fa2-cff96a55ddba",
+   "name": "Documentos del caso B",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://api-lab:8080/gemini-sim/v1beta/models/gemini-embedding-001:embedContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', content: { parts: [ { text: $json.contenido } ] }, outputDimensionality: 768, taskType: 'RETRIEVAL_DOCUMENT', title: $json.titulo }) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 1000
+      }
+     }
+    }
+   },
+   "id": "3b093541-c25f-5558-89f9-1b12a4dce35b",
+   "name": "Pedir vector (embedContent)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    100
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "credGemSim000001",
+     "name": "Gemini simulador"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO conocimiento_caso_b (titulo, contenido, embedding)\nVALUES ($1, $2, $3::vector)\nON CONFLICT (titulo) DO UPDATE SET contenido = EXCLUDED.contenido, embedding = EXCLUDED.embedding\nRETURNING id, titulo, vector_dims(embedding) AS dimensiones;",
+    "options": {
+     "queryReplacement": "={{ [ $('Documentos del caso B').item.json.titulo, $('Documentos del caso B').item.json.contenido, JSON.stringify($json.embedding.values) ] }}"
+    }
+   },
+   "id": "58af9539-5cf4-52f2-ae5a-c74efca19afa",
+   "name": "Guardar en la tabla vectorial",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    720,
+    100
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Iniciar carga": {
+   "main": [
+    [
+     {
+      "node": "Documentos del caso B",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cargar por webhook": {
+   "main": [
+    [
+     {
+      "node": "Documentos del caso B",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Documentos del caso B": {
+   "main": [
+    [
+     {
+      "node": "Pedir vector (embedContent)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pedir vector (embedContent)": {
+   "main": [
+    [
+     {
+      "node": "Guardar en la tabla vectorial",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "CalbucoBCarga001",
+ "active": false
+}

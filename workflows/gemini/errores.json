@@ -1,0 +1,58 @@
+{
+ "name": "Calbuco B · Registro de errores",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "5ab0683f-f572-5549-a2dc-57dacbc88bf2",
+   "name": "Al fallar una ejecución",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO fallas (ejecucion_id, nodo, codigo, intentos, categoria, accion, detalle)\nVALUES ($1, $2, 'error', 1, 'inesperada', 'Ejecución detenida: revisión de TI y del caso', $3)\nRETURNING id;",
+    "options": {
+     "queryReplacement": "={{ [ String($json.execution.id), $json.execution.lastNodeExecuted || 'desconocido', String(($json.execution.error || {}).message || '').slice(0, 300) ] }}"
+    }
+   },
+   "id": "7a604e11-eafd-5039-98d4-03f192ae57fc",
+   "name": "Guardar falla inesperada",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    240,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Al fallar una ejecución": {
+   "main": [
+    [
+     {
+      "node": "Guardar falla inesperada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "CalbucoBErrores1",
+ "active": false
+}

@@ -1,0 +1,250 @@
+{
+ "name": "Calbuco B · Mediciones (umbral y prompts)",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "calbuco-calibrar",
+    "authentication": "headerAuth",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "1e532ce3-f3d0-5de5-867a-d900c18c1019",
+   "name": "Calibrar umbral",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "1a63de46-e8da-576d-86f5-6c992bf72d3f",
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credTokenWebhk01",
+     "name": "Token webhook Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', content: { parts: [ { text: $json.body.mensaje } ] }, outputDimensionality: 768, taskType: 'RETRIEVAL_QUERY' }) }}",
+    "options": {}
+   },
+   "id": "9767d2d4-233b-594b-b127-a7f16ed58604",
+   "name": "Vector de la pregunta",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "credGemReal00001",
+     "name": "Gemini real"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT titulo, round((1 - (embedding <=> $1::vector))::numeric, 4) AS similitud\nFROM conocimiento_caso_b ORDER BY embedding <=> $1::vector LIMIT 1;",
+    "options": {
+     "queryReplacement": "={{ [ JSON.stringify($json.embedding.values) ] }}"
+    }
+   },
+   "id": "89579975-4638-5e20-9b6f-ab1b0a907459",
+   "name": "Documento más parecido",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    480,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "credPgCalbuco001",
+     "name": "Postgres Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ id: $('Calibrar umbral').first().json.body.id, grupo: $('Calibrar umbral').first().json.body.grupo, mensaje: $('Calibrar umbral').first().json.body.mensaje, documento: $json.titulo, similitud: Number($json.similitud) }) }}",
+    "options": {}
+   },
+   "id": "9d292d37-395e-529f-ac99-5279e0ce8bc7",
+   "name": "Responder medición",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    720,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "calbuco-comparar-prompts",
+    "authentication": "headerAuth",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "a452b5fc-fc6a-5d62-b549-a74145c1b3cf",
+   "name": "Comparar prompts",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    300
+   ],
+   "webhookId": "df065ab1-a059-5f42-8038-d9f4319c80d5",
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "credTokenWebhk01",
+     "name": "Token webhook Calbuco"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// v1 (zero-shot) o v2 (pasos, ejemplos, límites y formato fijo), mismo mensaje\nconst V1 = \"Eres un asistente de Cuentas por Pagar de Calbuco. Lee el mensaje que llega y responde qué tipo de mensaje es (aviso, consulta de estado o respuesta de Finanzas) y qué se debe hacer con él.\";\nconst V2 = \"Eres el asistente de aprobaciones de facturas de Calbuco (caso B). Ayudas al equipo de Cuentas por Pagar a ordenar los avisos de facturas que superan el umbral. No apruebas ni rechazas facturas: esa decisión es de Finanzas o del analista.\\n\\nSigue estos pasos en orden:\\n1. Clasifica el mensaje en una sola categoría: aviso (llega una factura nueva), consulta_estado (alguien pregunta cómo va una factura) o respuesta_finanzas (alguien comunica una decisión).\\n2. Extrae folio, proveedor y monto si vienen. Si el monto está vacío o trae texto, dilo: es monto ilegible.\\n3. Si es consulta_estado, usa la herramienta consultar_registro_pendientes antes de responder. Si necesitas saber si el proveedor está vigente, usa consultar_proveedor.\\n4. Responde solo con lo que dice el registro y el contexto de la base de conocimiento que viene en el mensaje. Si el contexto no alcanza, dilo y sugiere derivar al analista.\\n5. Una decisión de Finanzas solo vale si llega por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha. Si no, indica que requiere confirmación humana.\\n\\nEjemplos:\\nMensaje: \\\"Llegó la factura F-810 de P-101 por $650.000\\\" -> Categoría: aviso. Supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.\\nMensaje: \\\"¿En qué va la F-802?\\\" -> Categoría: consulta_estado. Consulto el registro y respondo el estado y la fecha de aviso.\\nMensaje: \\\"Aprobado F-802\\\" enviado desde un correo externo -> Categoría: respuesta_finanzas. No es evidencia válida: requiere confirmación del analista.\\n\\nFormato de respuesta, en español y en no más de 4 líneas:\\nCategoría: <categoría>\\nDatos: folio <folio>, proveedor <proveedor>, monto <monto o \\\"ilegible\\\" o \\\"no informado\\\">\\nRespuesta: <lo que corresponde según el registro y la base de conocimiento>\";\nconst b = $json.body || {};\nreturn [{ json: { id: b.id, version: b.version, mensaje: b.mensaje, sistema: b.version === 'v1' ? V1 : V2 } }];"
+   },
+   "id": "59ec0417-aaf1-56b4-b1ab-e17d527eca54",
+   "name": "Elegir prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ systemInstruction: { parts: [ { text: $json.sistema } ] }, contents: [ { role: 'user', parts: [ { text: $json.mensaje } ] } ], generationConfig: { temperature: 0.2 } }) }}",
+    "options": {}
+   },
+   "id": "d251a7d1-971f-5048-9d47-f48f7dc31347",
+   "name": "Preguntar al modelo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    300
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "id": "credGemReal00001",
+     "name": "Gemini real"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ id: $('Elegir prompt').first().json.id, version: $('Elegir prompt').first().json.version, mensaje: $('Elegir prompt').first().json.mensaje, respuesta: (((($json.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('') }) }}",
+    "options": {}
+   },
+   "id": "0f870c42-21fe-5097-9ff2-8e34cc0fa353",
+   "name": "Responder comparación",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    720,
+    300
+   ]
+  }
+ ],
+ "connections": {
+  "Calibrar umbral": {
+   "main": [
+    [
+     {
+      "node": "Vector de la pregunta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Vector de la pregunta": {
+   "main": [
+    [
+     {
+      "node": "Documento más parecido",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Documento más parecido": {
+   "main": [
+    [
+     {
+      "node": "Responder medición",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Comparar prompts": {
+   "main": [
+    [
+     {
+      "node": "Elegir prompt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir prompt": {
+   "main": [
+    [
+     {
+      "node": "Preguntar al modelo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preguntar al modelo": {
+   "main": [
+    [
+     {
+      "node": "Responder comparación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "CalbucoBMedicion",
+ "active": false
+}

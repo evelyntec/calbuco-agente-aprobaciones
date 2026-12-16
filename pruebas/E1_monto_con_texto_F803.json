@@ -1,0 +1,8 @@
+{
+  "folio": "F-803",
+  "proveedor": "P-101",
+  "monto": "quinientos y tantos",
+  "mensaje": "Llegó la factura F-803 de P-101, el monto no se lee bien en el PDF.",
+  "canal": "correo",
+  "remitente": "recepcion de documentos"
+}
