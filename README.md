@@ -47,7 +47,7 @@ Este agente, construido en n8n, recibe cada aviso, consulta o decisión por un w
 
 ![Arquitectura construida](docs/figuras/Figura5_arquitectura_construida.png)
 
-La carpeta [docs/figuras](docs/figuras) tiene también el proceso actual, el proceso propuesto en BPMN, la arquitectura planeada y el modelo de datos. El flujo completo en n8n se ve en [docs/capturas/G1_flujo_completo_agente.jpg](docs/capturas/G1_flujo_completo_agente.jpg).
+El correo de aviso con los botones Aprobar y Rechazar está en [docs/figuras/Figura6_correo_aviso_botones.png](docs/figuras/Figura6_correo_aviso_botones.png). La carpeta [docs/figuras](docs/figuras) tiene también el proceso actual, el proceso propuesto en BPMN, la arquitectura planeada y el modelo de datos. El flujo completo en n8n se ve en [docs/capturas/G1_flujo_completo_agente.jpg](docs/capturas/G1_flujo_completo_agente.jpg).
 
 Servicios (archivo `docker-compose.yml`):
 
