@@ -79,3 +79,13 @@ CREATE INDEX IF NOT EXISTS fallas_ejecucion_idx ON fallas (ejecucion_id);
 --    SELECT folio, proveedor, fecha_aviso FROM pendientes WHERE estado = 'Pendiente' AND fecha_aviso < now() - interval '2 days';
 -- D) Últimas derivaciones: SELECT ejecucion_id, folio, derivado_a, regla, similitud_max FROM derivaciones ORDER BY id DESC LIMIT 10;
 -- E) Últimas fallas:       SELECT ejecucion_id, folio, nodo, codigo, intentos, categoria, accion FROM fallas ORDER BY id DESC LIMIT 10;
+
+-- 5) Mejoras de la entrega final (17-12-2026): memoria de la conversación y avisos por correo
+ALTER TABLE derivaciones ADD COLUMN IF NOT EXISTS conversacion_id TEXT;
+ALTER TABLE derivaciones ADD COLUMN IF NOT EXISTS aviso_tipo TEXT;     -- pedir_decision, informar o ninguno
+ALTER TABLE derivaciones ADD COLUMN IF NOT EXISTS aviso_para TEXT;     -- a quién se avisó (correos ficticios del laboratorio)
+ALTER TABLE derivaciones ADD COLUMN IF NOT EXISTS aviso_en TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS derivaciones_conversacion_idx ON derivaciones (conversacion_id);
+-- La tabla memoria_conversaciones la crea el nodo de memoria del agente la primera vez que se usa.
+-- F) Avisos enviados:      SELECT id, folio, derivado_a, aviso_tipo, aviso_para, aviso_en FROM derivaciones WHERE aviso_tipo IS NOT NULL ORDER BY id DESC LIMIT 10;
+-- G) Memoria (últimos):    SELECT session_id, message->>'type' AS quien, left(message->'data'->>'content', 80) AS texto FROM memoria_conversaciones ORDER BY id DESC LIMIT 10;

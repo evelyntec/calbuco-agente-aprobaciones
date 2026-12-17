@@ -1,5 +1,6 @@
 # Agente de aprobaciones de Finanzas · Distribuidora Calbuco, caso B
-# Cuatro servicios: n8n con su base PostgreSQL, PostgreSQL con pgvector (datos del caso) y la API del laboratorio.
+# Cinco servicios: n8n con su base PostgreSQL, PostgreSQL con pgvector (datos del caso), la API del laboratorio
+# y Mailpit, el buzón de laboratorio que recibe los avisos por correo (nada sale a internet).
 # Uso: copy env.ejemplo .env   y luego   docker compose up -d
 name: calbuco
 
@@ -41,6 +42,7 @@ services:
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - N8N_EDITOR_BASE_URL=http://localhost:5690
       # Con el túnel encendido, URL_PUBLICA (en .env) es la dirección https que muestra ngrok.
+      # También es la dirección de los botones Aprobar y Rechazar de los correos.
       - WEBHOOK_URL=${URL_PUBLICA:-http://localhost:5690/}
     volumes:
       - n8n_data:/home/node/.n8n
@@ -72,6 +74,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    ports:
+      - "5692:8025"
+    environment:
+      - TZ=America/Santiago
+      - MP_MAX_MESSAGES=2000
 
 volumes:
   n8n_data:

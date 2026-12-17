@@ -3,7 +3,18 @@
 Proyecto final del bootcamp «Construcción de Agentes IA y Automatización de Tareas» (Skillnest y Banco de Chile).
 Autora: Evelyn Álvarez Vásquez. Diciembre de 2026.
 
-Todos los datos son ficticios: folios F-801 a F-812 y proveedores P-101 a P-103, P-429 y P-500.
+Todos los datos son ficticios: folios F-801 a F-899, proveedores P-101 a P-103, P-429, P-500 y P-999, y correos `@calbuco.test`.
+
+## Orden de lectura
+
+| # | Qué leer | Dónde | Para qué |
+|---|---|---|---|
+| 1 | Video de presentación (8 min) | *enlace en la entrega* | Ver el caso, la demo y los resultados |
+| 2 | Informe técnico | *enlace en la entrega* (Google Docs) | Diseño, decisiones, pruebas y limitaciones |
+| 3 | Este README | aquí | Qué hace el agente y cómo instalarlo paso a paso |
+| 4 | Resultados de las 50 pruebas | [pruebas/resultados/2026-12-17_resumen.txt](pruebas/resultados/2026-12-17_resumen.txt) | Porcentaje correcto por categoría y casos que derivaron a una persona |
+| 5 | Registro de pruebas | *enlace en la entrega* (Google Sheets) | Cada prueba con su número de ejecución |
+| 6 | Capturas | [docs/capturas](docs/capturas) | Nombre = prueba + ejecución + qué muestra |
 
 ## 1. Descripción
 
@@ -12,19 +23,22 @@ Distribuidora Calbuco recibe cerca de 220 documentos al mes que superan $500.000
 Este agente, construido en n8n, recibe cada aviso, consulta o decisión por un webhook protegido con token y:
 
 - verifica al proveedor en la API del laboratorio, con hasta tres intentos;
-- busca en una base de conocimiento (PostgreSQL con pgvector) los dos documentos más parecidos al mensaje, con vectores de Gemini;
-- deja que un agente con Gemini clasifique el mensaje y consulte el registro de pendientes;
+- busca en una base de conocimiento (PostgreSQL con pgvector) los tres documentos más parecidos al mensaje, con vectores de Gemini;
+- deja que un agente con Gemini clasifique el mensaje, responda cada pregunta por separado y consulte el registro de pendientes;
+- recuerda la conversación: los últimos 6 mensajes (memoria del agente) y el último folio y proveedor (memoria de datos), si el canal envía `conversacion_id`;
 - aplica reglas fijas de derivación, de modo que la IA nunca aprueba ni rechaza un pago;
-- guarda cada caso, cada pendiente y cada falla con el número de ejecución de n8n.
+- **avisa por correo a quien debe actuar**: a la Jefatura de Finanzas con botones Aprobar y Rechazar, y a la analista en cada derivación. El botón actualiza el pendiente y avisa a la analista; sin respuesta en 2 días llega un recordatorio, y tras 3 el caso vuelve a la analista;
+- guarda cada caso, cada pendiente, cada aviso y cada falla con el número de ejecución de n8n.
 
 | Regla | Cuándo se cumple | Qué hace |
 |---|---|---|
 | R0 | No se pudo verificar al proveedor (500 o 429 tras 3 intentos, 401, 404) | Registra la falla y deriva a la analista (con 401, también a TI) |
 | R1 | El monto viene vacío o con texto | Deriva a la analista sin avisar a Finanzas |
-| R2 | Parece una decisión, pero no llegó por el canal interno de Finanzas | Deriva a la analista sin cambiar el estado |
-| D1 | Decisión de Finanzas por el canal interno | La registra en el pendiente, con quién y cuándo |
+| R2 | El mensaje afirma una decisión (aprobado, apruebo, rechazada…), pero no llegó por el canal interno de Finanzas | Deriva a la analista sin cambiar el estado. Una pregunta como «¿quién puede aprobarla?» no cuenta |
+| D1 | Decisión de Finanzas por el canal interno | La registra en el pendiente, con quién y cuándo, y avisa a la analista |
+| D2 | Finanzas aprieta Aprobar o Rechazar en el correo de aviso | Registra la decisión (botón firmado, con fecha y hora) y avisa a la analista |
 | R5 | El proveedor no está vigente | Deriva a la analista |
-| R3 | El monto supera $500.000 | Abre un solo pendiente y deriva a la Jefatura de Finanzas |
+| R3 | El monto supera $500.000 | Abre un solo pendiente y envía a la Jefatura de Finanzas el correo con los botones |
 | R6 | Monto válido de hasta $500.000 | Sigue el proceso normal, sin Finanzas |
 | R4 | Ninguna regla aplica y la similitud es menor que 0,62 | Deriva a la analista para que revise |
 | (ninguna) | Ninguna regla aplica y la similitud es de 0,62 o más | Respuesta automática |
@@ -43,19 +57,20 @@ Servicios (archivo `docker-compose.yml`):
 | postgres | (interno) | Datos propios de n8n |
 | pgvector | 15432 | Base `lab_rag`: pendientes, derivaciones, fallas y conocimiento |
 | api-lab | 5691 | API de proveedores del laboratorio y simulador de Gemini |
+| mailpit | 5692 | Buzón de laboratorio: recibe los avisos por correo y los muestra en http://localhost:5692 (nada sale a internet) |
 
 Workflows (carpetas `workflows/gemini` y `workflows/simulador`, con los mismos cuatro archivos):
 
 | Archivo | Nombre en n8n | Para qué |
 |---|---|---|
-| agente.json | Calbuco B · Agente de aprobaciones | Webhook `/calbuco-aprobaciones`, 33 nodos |
+| agente.json | Calbuco B · Agente de aprobaciones | Webhook `/calbuco-aprobaciones`, 51 nodos (incluye memoria y avisos por correo) |
 | carga.json | Calbuco B · Carga de la base de conocimiento | Webhook `/calbuco-cargar`: calcula los vectores de los cuatro documentos |
 | errores.json | Calbuco B · Registro de errores | Error Workflow: guarda en `fallas` lo que falle fuera de las rutas previstas |
-| mediciones.json | Calbuco B · Mediciones | Webhooks `/calbuco-calibrar` y `/calbuco-comparar-prompts` |
+| mediciones.json | Calbuco B · Mediciones | Webhooks `/calbuco-calibrar` y `/calbuco-comparar-prompts` (prompts v1, v2 y v3) |
 
 ## 3. Instalación
 
-Requisitos: Windows 10 u 11 con Docker Desktop encendido y Git. Deben estar libres los puertos 5690, 5691 y 15432. Si el laboratorio del curso está encendido en el mismo equipo, hay que apagarlo antes, porque usa esos mismos puertos.
+Requisitos: Windows 10 u 11 con Docker Desktop encendido y Git. Deben estar libres los puertos 5690, 5691, 5692 y 15432. Si el laboratorio del curso está encendido en el mismo equipo, hay que apagarlo antes, porque usa esos mismos puertos.
 
 Hay dos variantes:
 
@@ -68,16 +83,18 @@ Los comandos van en el **Símbolo del sistema (cmd)**, no en PowerShell, dentro 
 |---|---|---|
 | 1. Descargar el proyecto | `git clone https://github.com/evelyntec/calbuco-agente-aprobaciones.git`<br>`cd calbuco-agente-aprobaciones` | La carpeta del proyecto |
 | 2. Crear el archivo de entorno | `copy env.ejemplo .env` | `1 archivo(s) copiado(s).` |
-| 3. Encender los servicios | `docker compose up -d` | Cuatro contenedores en marcha |
+| 3. Encender los servicios | `docker compose up -d` | Cinco contenedores en marcha |
 | 4. Comprobar n8n y la API | `curl.exe http://localhost:5690/healthz`<br>`curl.exe http://localhost:5691/salud` | `{"status":"ok"}` y `{"estado": "ok"}` |
 | 5. Crear la cuenta de n8n | `start http://localhost:5690` | Se crea la cuenta de propietaria con datos de prueba |
 | 6. Crear las tablas | `docker compose exec -T pgvector psql -U lab -d lab_rag -v ON_ERROR_STOP=1 < schema.sql` | `CREATE EXTENSION`, `CREATE TABLE`, `INSERT 0 2`, sin errores |
-| 7. Importar las credenciales | `docker compose cp credenciales\credenciales_ejemplo.json n8n:/tmp/cred.json`<br>`docker compose exec -T n8n n8n import:credentials --input=/tmp/cred.json` | `Successfully imported 5 credentials.` |
+| 7. Importar las credenciales | `docker compose cp credenciales\credenciales_ejemplo.json n8n:/tmp/cred.json`<br>`docker compose exec -T n8n n8n import:credentials --input=/tmp/cred.json` | `Successfully imported 6 credentials.` |
 | 8. Elegir la variante | `set V=gemini` o `set V=simulador` | Con gemini: en n8n, **Credentials › Gemini real**, pegar la clave en **API Key** y guardar |
 | 9. Importar los workflows | `docker compose cp workflows\%V% n8n:/tmp/flujos`<br>`docker compose exec -T n8n n8n import:workflow --separate --input=/tmp/flujos` | `Successfully imported 4 workflows.` |
 | 10. Publicar y reiniciar | `for %i in (CalbucoBErrores1 CalbucoBCarga001 CalbucoBAgente01 CalbucoBMedicion) do docker compose exec -T n8n n8n publish:workflow --id=%i`<br>`docker compose restart n8n` | `Publishing workflow with ID: …` cuatro veces. Esperar unos 30 segundos después del reinicio |
 | 11. Cargar la base de conocimiento | `set TOKEN=cambiar-este-token`<br>`curl.exe -s -X POST -H "X-Calbuco-Token: %TOKEN%" -H "Content-Type: application/json" -d "{}" http://localhost:5690/webhook/calbuco-cargar` | Cuatro documentos, cada uno con `"dimensiones":768` |
 | 12. Prueba de humo | `curl.exe -s -H "X-Calbuco-Token: %TOKEN%" -H "Content-Type: application/json" --data-binary @pruebas\F3_supera_umbral_F806.json http://localhost:5690/webhook/calbuco-aprobaciones` | `"derivado_a":"Jefatura de Finanzas"`, regla R3 y un `ejecucion_id` |
+
+Después del paso 12, el correo para la Jefatura aparece en http://localhost:5692 con los botones **Aprobar** y **Rechazar**.
 
 Si el paso 11 responde `Cannot POST`, n8n todavía está activando los webhooks: hay que esperar unos segundos y repetirlo.
 
@@ -106,10 +123,36 @@ Un sistema de Adquisiciones, Postman o curl envía un POST en JSON al webhook, c
 | mensaje | Aviso de factura F-806 de P-102 por $500.001. | Texto que lee el agente |
 | canal | correo o interno_finanzas | Solo interno_finanzas respalda una decisión |
 | remitente | recepcion de documentos | Queda en el registro del caso |
+| conversacion_id | conv-123 | Opcional. Mensajes con el mismo valor comparten memoria: una pregunta sin folio usa el de la conversación. Sin él, cada mensaje es una conversación nueva |
 
-La respuesta trae `ejecucion_id`, `derivado_a`, `regla`, `motivo`, `similitud_max`, `umbral_similitud`, `documentos_usados`, `pendiente_id` y `respuesta_agente`. Si hubo una falla, también sus datos. El mismo `ejecucion_id` aparece en la pestaña **Executions** de n8n y en las tablas `derivaciones` y `fallas`.
+Si el formulario no trae folio ni proveedor, el agente los busca escritos en el mensaje («¿en qué va la F-802?»).
 
-**Pruebas.** La carpeta `pruebas` tiene un archivo por prueba. Para enviarlas todas:
+La respuesta trae `ejecucion_id`, `conversacion_id`, `origen_folio`, `aviso` (a quién se avisó), `derivado_a`, `regla`, `motivo`, `similitud_max`, `umbral_similitud`, `documentos_usados`, `pendiente_id` y `respuesta_agente`. Si hubo una falla, también sus datos. El mismo `ejecucion_id` aparece en la pestaña **Executions** de n8n y en las tablas `derivaciones` y `fallas`.
+
+**Pruebas ampliadas (50 casos, automáticas).** `pruebas/suite` tiene el catálogo y el programa que envía cada mensaje, revisa la regla, el folio, el texto de la respuesta y el correo que llega a Mailpit, y aprieta los botones del correo en los casos de ciclo completo. Se corre dentro del contenedor de n8n (ya trae Node), con Gemini real, en unos 15 minutos:
+
+```
+docker compose cp pruebas\suite\correr_pruebas.js n8n:/tmp/correr_pruebas.js
+docker compose cp pruebas\suite\catalogo_pruebas.json n8n:/tmp/catalogo_pruebas.json
+docker compose exec -T -e CALBUCO_TOKEN=%TOKEN% -e MODO=real n8n node /tmp/correr_pruebas.js /tmp/catalogo_pruebas.json /tmp/resultados
+docker compose cp n8n:/tmp/resultados resultados_pruebas
+```
+
+Conviene partir con las tablas limpias (borrar `derivaciones`, `fallas` y `pendientes` y volver a correr `schema.sql`). Con el simulador se usa `MODO=sim`: revisa reglas y correos, pero no el texto.
+
+| Categoría (17-12-2026, Gemini real) | Casos | Correcto | Derivó a una persona | Incorrecto |
+|---|---|---|---|---|
+| Reglas de negocio | 20 | 19 | 1 | 0 |
+| Fallas de servicios | 3 | 3 | 0 | 0 |
+| Base de conocimiento, preguntas con otras palabras | 13 | 13 | 0 | 0 |
+| Fuera del tema (debe derivar) | 3 | 3 | 0 | 0 |
+| Varias preguntas en un mensaje | 5 | 4 | 1 | 0 |
+| Conversación de varios turnos | 6 | 4 | 2 | 0 |
+| **Total** | **50** | **46 (92 %)** | **4 (8 %)** | **0** |
+
+Los 4 casos que derivaron eran consultas de estado o de seguimiento con similitud entre 0,59 y 0,62: la respuesta del agente era correcta, pero quedó bajo el umbral y la regla R4 la mandó a revisión. Es el error del lado seguro. Detalle en `pruebas/resultados`.
+
+**Pruebas originales (16).** La carpeta `pruebas` tiene un archivo por prueba. Para enviarlas todas:
 
 ```
 for %f in (pruebas\F*.json pruebas\E1*.json pruebas\E2*.json pruebas\E3*.json pruebas\E4*.json pruebas\E5*.json) do curl.exe -s -H "X-Calbuco-Token: %TOKEN%" -H "Content-Type: application/json" --data-binary @%f http://localhost:5690/webhook/calbuco-aprobaciones
@@ -146,7 +189,7 @@ docker compose exec pgvector psql -U lab -d lab_rag -c "SELECT ejecucion_id, fol
 docker compose exec pgvector psql -U lab -d lab_rag -c "SELECT ejecucion_id, folio, codigo, intentos, categoria FROM fallas ORDER BY id;"
 ```
 
-Al final de `schema.sql` vienen comentadas otras consultas de revisión (A a E).
+Al final de `schema.sql` vienen comentadas otras consultas de revisión (A a G: también avisos enviados y memoria).
 
 **Mediciones.** `pruebas\medicion` tiene las 14 preguntas de calibración (C01 a C14) y los mensajes para comparar el prompt v1 con el v2 (P1 a P3). Se envían a `/webhook/calbuco-calibrar` y `/webhook/calbuco-comparar-prompts` con el mismo token.
 
@@ -159,7 +202,9 @@ Al final de `schema.sql` vienen comentadas otras consultas de revisión (A a E).
 - El texto del agente puede equivocarse (en F5 escribió «monto ilegible»; en E3 no mencionó la suspensión). Las decisiones las toman las reglas fijas, no el texto.
 - Algunas respuestas son lentas: F5 tardó 154 segundos.
 - Si la base de datos está detenida (E8), el Error Workflow no puede guardar la falla en la tabla: queda solo en las ejecuciones de n8n.
-- La derivación queda registrada, pero nadie recibe un aviso; tampoco hay recordatorios a los dos días hábiles.
+- Los correos van a Mailpit, un buzón de laboratorio. En producción se cambia la credencial SMTP por el servidor de correo de la empresa. El plazo del recordatorio es de 2 días corridos, no hábiles.
+- La regla R4 mide la similitud con la base de conocimiento incluso en consultas de estado, que se responden con el registro: por eso algunas preguntas cortas de seguimiento van a revisión aunque la respuesta sea correcta.
+- n8n no abre los botones del correo si los pide un programa (por ejemplo, un antivirus que revisa enlaces): solo cuenta el clic de una persona en el navegador.
 - Depende de que el equipo y, para el acceso externo, el túnel estén encendidos.
 
 ## Seguridad
