@@ -48,7 +48,8 @@ services:
       - n8n_data:/home/node/.n8n
 
   api-lab:
-    image: python:3.13-alpine
+    # Python 3.13.18; el digest fija la imagen exacta probada el 18-12-2026
+    image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
     restart: unless-stopped
     command: ["python", "/app/servidor.py"]
     ports:
@@ -59,7 +60,8 @@ services:
       - ./api-lab/servidor.py:/app/servidor.py:ro
 
   pgvector:
-    image: pgvector/pgvector:pg17
+    # PostgreSQL 17.12 con pgvector 1.0.0; el digest fija la imagen exacta probada el 18-12-2026
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
     restart: unless-stopped
     environment:
       - POSTGRES_USER=lab

@@ -69,6 +69,15 @@ CREATE TABLE IF NOT EXISTS fallas (
   pendiente_id  INT REFERENCES pendientes(id) ON DELETE SET NULL
 );
 
+-- 5) Memoria de conversación del agente (nodo «Memoria de la conversación» de n8n).
+--    n8n la crearía sola la primera vez; se declara aquí para que la instalación quede completa.
+--    Para repetir las pruebas desde cero: TRUNCATE memoria_conversaciones; (la suite además usa conversaciones nuevas en cada corrida)
+CREATE TABLE IF NOT EXISTS memoria_conversaciones (
+  id          SERIAL PRIMARY KEY,
+  session_id  VARCHAR(255) NOT NULL,
+  message     JSONB NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS derivaciones_ejecucion_idx ON derivaciones (ejecucion_id);
 CREATE INDEX IF NOT EXISTS fallas_ejecucion_idx ON fallas (ejecucion_id);
 

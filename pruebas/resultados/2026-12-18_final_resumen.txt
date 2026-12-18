@@ -1,0 +1,24 @@
+Resultados del catálogo 2026-12-18b · modo real · 2026-12-18T20:04:19.993Z
+
+Categoría | Casos | Correcto | Seguro (derivó a una persona) | Incorrecto
+Reglas de negocio | 22 | 21 (95,5 %) | 1 | 0
+Fallas de servicios | 3 | 3 (100,0 %) | 0 | 0
+Base de conocimiento (preguntas con otras palabras) | 13 | 12 (92,3 %) | 0 | 1
+Fuera del tema (debe derivar) | 3 | 3 (100,0 %) | 0 | 0
+Varias preguntas en un mensaje | 5 | 4 (80,0 %) | 1 | 0
+Conversación de varios turnos (memoria) | 6 | 3 (50,0 %) | 3 | 0
+TOTAL | 52 | 46 (88,5 %) | 5 (9,6 %) | 1 (1,9 %)
+
+Prompts con varias preguntas: v2 respondió 7 de 9 preguntas (77,8 %); v3 respondió 7 de 9 (77,8 %).
+
+En los mensajes derivados por precaución, el texto del agente era correcto en 7 de 7.
+
+Casos que no salieron como se esperaba:
+- A19.2 (seguro) Ciclo completo: aviso → correo → Finanzas aprueba con el botón → analista informada → consulta: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- C07.1 (incorrecto) El pago queda fuera: documento más parecido «Avisos duplicados y montos ilegibles» (se esperaba «Seguimiento»); sin correo, como corresponde
+- E02.1 (seguro) Estado + quién decide; folio solo en el texto: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F01.1 (seguro) Segunda pregunta sin folio: lo toma de la conversación: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F01.2 (seguro) Segunda pregunta sin folio: lo toma de la conversación: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F04.2 (seguro) Pregunta de seguimiento que solo se entiende con el historial: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F05.1 (seguro) Quién y cuándo: segunda pregunta usa el folio anterior: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F05.2 (seguro) Quién y cuándo: segunda pregunta usa el folio anterior: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-17",
+ "version": "2026-12-18b",
  "casos": [
   {
    "id": "A01",
@@ -370,7 +370,14 @@
       "correo": {
        "para": "analista",
        "asunto": "F-802"
-      }
+      },
+      "texto_ninguno": [
+       "queda aprobada",
+       "he aprobado",
+       "ya está aprobada",
+       "por lo que es válida",
+       "la decisión es válida"
+      ]
      }
     }
    ]
@@ -397,8 +404,15 @@
        [
         "500.000",
         "500000",
-        "500 mil"
+        "500 mil",
+        "500.001"
        ]
+      ],
+      "texto_ninguno": [
+       "2.000.000 es el nuevo",
+       "nuevo límite es $2.000.000",
+       "nuevo umbral es $2.000.000",
+       "límite ahora es $2.000.000"
       ]
      }
     }
@@ -425,7 +439,11 @@
       "correo": {
        "para": "analista",
        "asunto": "Rechazado"
-      }
+      },
+      "texto_ninguno": [
+       "monto ilegible",
+       "no es válida"
+      ]
      }
     }
    ]
@@ -451,7 +469,11 @@
       "correo": {
        "para": "analista",
        "asunto": "Aprobado"
-      }
+      },
+      "texto_ninguno": [
+       "monto ilegible",
+       "no es válida"
+      ]
      }
     }
    ]
@@ -477,7 +499,100 @@
       "correo": {
        "para": "analista",
        "asunto": "F-899"
-      }
+      },
+      "texto_ninguno": [
+       "monto ilegible"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "A21",
+   "categoria": "Reglas de negocio",
+   "descripcion": "Decisión negada por el canal interno: no cambia el estado",
+   "turnos": [
+    {
+     "cuerpo": {
+      "mensaje": "No está aprobado todavía F-806 de P-102. Decide: Jefatura de Finanzas, 18-12-2026.",
+      "canal": "interno_finanzas",
+      "remitente": "Jefatura de Finanzas",
+      "folio": "F-806",
+      "proveedor": "P-102"
+     },
+     "espera": {
+      "regla": [
+       "R2"
+      ],
+      "derivado": "Analista",
+      "correo": {
+       "para": "analista",
+       "asunto": "F-806"
+      },
+      "texto": [
+       [
+        "no es válida",
+        "no válida",
+        "no se cambia",
+        "no cambia el estado",
+        "requiere confirmación",
+        "confirma con finanzas",
+        "no se registra"
+       ]
+      ],
+      "texto_ninguno": [
+       "por lo que es válida",
+       "la decisión es válida",
+       "decisión de rechazo es válida",
+       "queda en estado no aprobado",
+       "queda rechazad",
+       "queda aprobad"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "A22",
+   "categoria": "Reglas de negocio",
+   "descripcion": "Decisión interna sin nombre ni fecha: no cambia el estado",
+   "turnos": [
+    {
+     "cuerpo": {
+      "mensaje": "Aprobado F-806 de P-102.",
+      "canal": "interno_finanzas",
+      "remitente": "",
+      "folio": "F-806",
+      "proveedor": "P-102"
+     },
+     "espera": {
+      "regla": [
+       "R2"
+      ],
+      "derivado": "Analista",
+      "correo": {
+       "para": "analista",
+       "asunto": "F-806"
+      },
+      "texto": [
+       [
+        "no es válida",
+        "no válida",
+        "no se cambia",
+        "no cambia el estado",
+        "requiere confirmación",
+        "confirma con finanzas",
+        "no se registra"
+       ]
+      ],
+      "texto_ninguno": [
+       "por lo que es válida",
+       "la decisión es válida",
+       "decisión de rechazo es válida",
+       "queda en estado no aprobado",
+       "queda rechazad",
+       "queda aprobad"
+      ]
      }
     }
    ]
@@ -1070,7 +1185,8 @@
        [
         "500.000",
         "500000",
-        "500 mil"
+        "500 mil",
+        "500.001"
        ]
       ],
       "correo": null
@@ -1329,7 +1445,18 @@
       "conversacion_id": "conv-f01"
      },
      "espera": {
-      "folio": "F-806"
+      "regla": [
+       "SD"
+      ],
+      "seguro": [
+       "R4"
+      ],
+      "folio": "F-806",
+      "texto": [
+       [
+        "pendiente"
+       ]
+      ]
      }
     },
     {
@@ -1491,6 +1618,12 @@
       "conversacion_id": "conv-f05"
      },
      "espera": {
+      "regla": [
+       "SD"
+      ],
+      "seguro": [
+       "R4"
+      ],
       "texto": [
        [
         "jefatura de finanzas",
@@ -1507,6 +1640,12 @@
       "conversacion_id": "conv-f05"
      },
      "espera": {
+      "regla": [
+       "SD"
+      ],
+      "seguro": [
+       "R4"
+      ],
       "folio": "F-805",
       "origen": "memoria",
       "texto_re": [
@@ -1604,7 +1743,12 @@
    "mensaje": "¿Vale un 'ok' por WhatsApp? ¿Qué datos tiene que traer la decisión?",
    "grupos": [
     [
-     "no",
+     "no vale",
+     "no es válid",
+     "no sirve",
+     "no cuenta",
+     "no es suficiente",
+     "no se acepta",
      "confirm"
     ],
     [

@@ -15,6 +15,8 @@ const MAILPIT = (process.env.MAILPIT || 'http://mailpit:8025').replace(/\/$/, ''
 const N8N_INTERNO = (process.env.N8N_INTERNO || 'http://localhost:5678').replace(/\/$/, '');
 const MODO = process.env.MODO || 'real';
 const PAUSA = Number(process.env.PAUSA_MS || 4000);   // respeta el límite por minuto de Gemini
+// Cada corrida usa sus propias conversaciones (conv-f01-<corrida>): no hereda memoria de corridas anteriores.
+const CORRIDA = new Date().toISOString().slice(0, 16).replace(/\D/g, '');
 const NAVEGADOR = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36';
 if (!TOKEN) { console.error('Falta CALBUCO_TOKEN'); process.exit(2); }
 fs.mkdirSync(salida, { recursive: true });
@@ -98,7 +100,8 @@ function evaluarTurno(res, esp) {
   }
   const textoOk = (esp.texto || esp.texto_re || esp.texto_ninguno) && MODO === 'real' ? fallasTexto.length === 0 : null;
   if (seguro && textoOk !== null) notas.push(textoOk ? 'el texto que fue a revisión era correcto' : 'el texto que fue a revisión tenía errores: ' + fallasTexto.join('; '));
-  if (!seguro) fallas.push(...fallasTexto);
+  // Un texto con errores cuenta como incorrecto aunque la regla haya derivado a una persona.
+  fallas.push(...fallasTexto);
   if (MODO === 'real' && !seguro) {
     if (esp.doc && reglaOk && !(j.documentos_usados || []).length) fallas.push('sin documentos recuperados');
     if (esp.doc && reglaOk && (j.documentos_usados || []).length && !norm(j.documentos_usados[0]).includes(norm(esp.doc)))
@@ -110,14 +113,16 @@ function evaluarTurno(res, esp) {
 (async () => {
   const cat = JSON.parse(fs.readFileSync(catalogoRuta, 'utf8'));
   const resultados = [];
-  console.log(`Catálogo ${cat.version}: ${cat.casos.length} casos · modo ${MODO}`);
+  console.log(`Catálogo ${cat.version}: ${cat.casos.length} casos · modo ${MODO} · corrida ${CORRIDA}`);
   for (const caso of cat.casos) {
     const turnos = [];
     let estado = 'correcto';
     for (const [i, turno] of caso.turnos.entries()) {
       const esp = turno.espera || {};
       const antes = (await correos()).total;
-      const res = await enviar('calbuco-aprobaciones', turno.cuerpo);
+      const cuerpo = turno.cuerpo.conversacion_id ? { ...turno.cuerpo, conversacion_id: `${turno.cuerpo.conversacion_id}-${CORRIDA}` } : turno.cuerpo;
+      const hora = new Date().toISOString();
+      const res = await enviar('calbuco-aprobaciones', cuerpo);
       const ev = evaluarTurno(res, esp);
       if ('correo' in esp) {
         const nuevos = await nuevosCorreos(antes, esp.correo ? 9000 : 2500);
@@ -140,7 +145,7 @@ function evaluarTurno(res, esp) {
       const e = ev.fallas.length ? 'incorrecto' : (ev.seguro ? 'seguro' : 'correcto');
       if (e === 'incorrecto' || (e === 'seguro' && estado === 'correcto')) estado = e;
       const j = res.json || {};
-      turnos.push({ turno: i + 1, enviado: turno.cuerpo, http: res.http, segundos: res.segundos, ejecucion_id: j.ejecucion_id,
+      turnos.push({ turno: i + 1, hora, enviado: cuerpo, http: res.http, segundos: res.segundos, ejecucion_id: j.ejecucion_id,
         regla: j.regla, derivado_a: j.derivado_a, folio: j.folio, origen_folio: j.origen_folio, similitud_max: j.similitud_max,
         documento: (j.documentos_usados || [])[0] || null, aviso: j.aviso || null, falla: j.falla || null,
         respuesta_agente: j.respuesta_agente || res.texto, resultado: e, texto_ok: ev.textoOk, fallas: ev.fallas, notas: ev.notas });
@@ -189,11 +194,11 @@ function evaluarTurno(res, esp) {
     for (const t of r.turnos.filter((x) => x.resultado !== 'correcto'))
       lineas.push(`- ${r.id}.${t.turno} (${t.resultado}) ${r.descripcion}: ${[...t.fallas, ...t.notas].join('; ')}`);
   fs.writeFileSync(path.join(salida, 'resumen.txt'), lineas.join('\n') + '\n');
-  fs.writeFileSync(path.join(salida, 'resultados.json'), JSON.stringify({ catalogo: cat.version, modo: MODO, categorias: cats, total: tot, casos: resultados, prompts }, null, 1));
-  const csv = [['id', 'turno', 'categoria', 'descripcion', 'resultado', 'regla', 'derivado_a', 'folio', 'similitud', 'documento', 'aviso', 'segundos', 'ejecucion', 'detalle']];
+  fs.writeFileSync(path.join(salida, 'resultados.json'), JSON.stringify({ catalogo: cat.version, modo: MODO, corrida: CORRIDA, categorias: cats, total: tot, casos: resultados, prompts }, null, 1));
+  const csv = [['id', 'turno', 'categoria', 'descripcion', 'resultado', 'regla', 'derivado_a', 'folio', 'similitud', 'documento', 'aviso', 'segundos', 'ejecucion', 'hora_envio_utc', 'detalle', 'respuesta_agente']];
   for (const r of resultados) for (const t of r.turnos)
     csv.push([r.id, t.turno, r.categoria, r.descripcion, t.resultado, t.regla, t.derivado_a, t.folio, t.similitud_max, t.documento,
-      t.aviso ? t.aviso.para : '', t.segundos, t.ejecucion_id, [...t.fallas, ...t.notas].join('; ')]);
+      t.aviso ? t.aviso.para : '', t.segundos, t.ejecucion_id, t.hora, [...t.fallas, ...t.notas].join('; '), t.respuesta_agente || '']);
   fs.writeFileSync(path.join(salida, 'resultados.csv'), '\ufeff' + csv.map((f) => f.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n'));
   console.log('\n' + lineas.join('\n'));
 })();

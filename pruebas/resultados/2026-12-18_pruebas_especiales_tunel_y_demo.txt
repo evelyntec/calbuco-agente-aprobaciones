@@ -1,0 +1,253 @@
+Pruebas especiales, túnel y demo · registros copiados tal como los dejaron los scripts del laboratorio
+Los scripts .bat del laboratorio de la autora (Windows) no van en el repositorio porque leen el token desde una carpeta local de secretos;
+los mismos pasos están en el README (secciones 3 y 4). Los tokens no aparecen en estos registros.
+
+==================== 1. Túnel público, 16-12-2026 (8_PROBAR_TUNEL.bat) ====================
+--- inicio 16-12-2026 15:50:05,00
+--- prueba A: sin token (se espera HTTP 403)
+HTTP 403 en 0.971129s
+Authorization data is wrong!
+--- prueba B: pregunta natural con token (se espera HTTP 200 y una respuesta)
+HTTP 200 en 6.096800s
+{"ejecucion_id":"48","registro":22,"folio":null,"proveedor":null,"derivado_a":"Nadie (respuesta automática)","regla":"Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral","similitud_max":0.7683,"umbral_similitud":0.62}
+--- fin 16-12-2026 15:50:12,13
+
+==================== 2. Pruebas de error especiales E6 a E9, 18-12-2026 por la tarde (10_MEJORAS_Y_PRUEBAS.bat) ====================
+E6: credencial de la API cambiada a una clave errónea (luego se restaura). E7: sin cabecera de token. E9: mensaje vacío. E8: pgvector detenido.
+--- [7] pruebas de error especiales (E6 clave API, E7 sin token, E9 vacio, E8 base detenida)
+Successfully imported 1 credential.
+
+=== E6_clave_api_incorrecta_P101   (18-12-2026 15:52:21,81)
+HTTP 200 en 0.196859s
+{"ejecucion_id":"261","conversacion_id":"ejecucion-261","registro":203,"folio":"F-810","proveedor":"P-101","origen_folio":"formulario","derivado_a":"Analista de Cuentas por Pagar y TI","regla":"R0 falla de servicio: no se pudo verificar al proveedor","motivo":"Sin reintento: la API rechazó la credencial. Aviso a TI y caso a Contingencia.","similitud_max":null,"pendiente_id":null,"falla":{"id":20,"codigo":"401","intentos":1,"categoria":"configuracion"},"aviso":{"tipo":"informar","para":"analista.cxp@calbuco.test, soporte.ti@calbuco.test"},"respuesta_agente":null}
+Successfully imported 3 credentials.
+
+=== E7_sin_token_F801   (18-12-2026 15:52:32,45)
+HTTP 403 en 0.049365s
+Authorization data is wrong!
+
+=== E9_mensaje_vacio_F812   (18-12-2026 15:52:38,64)
+HTTP 500 en 7.602307s
+{"message":"Error in workflow"}
+ Container laboratorio-pgvector-1 Stopping 
+ Container laboratorio-pgvector-1 Stopped 
+
+=== E8_base_detenida_F811   (18-12-2026 15:52:52,89)
+HTTP 500 en 9.544747s
+{"message":"Error in workflow"}
+ Container laboratorio-pgvector-1 Starting 
+ Container laboratorio-pgvector-1 Started 
+/var/run/postgresql:5432 - accepting connections
+
+Filas de la tabla fallas después de E6 y E9 (E9 la guarda el Error Workflow, ejecución 262; E8 no puede guardarse porque la base estaba detenida):
+ ejecucion_id | folio | proveedor | paso                      | codigo | intentos | categoria     | motivo
+ 261          | F-810 | P-101     | Consultar proveedor (API) | 401    |        1 | configuracion | Sin reintento: la API rechazó la credencial. Aviso a TI y caso a Contingencia.
+ 262          |       |           | Vector del mensaje        | error  |        1 | inesperada    | Ejecución detenida: revisión de TI y del caso
+
+==================== 3. Token equivocado, 18-12-2026 15:53 (desde el navegador, contra localhost) ====================
+POST /webhook/calbuco-aprobaciones con X-Calbuco-Token equivocado -> HTTP 403 «Authorization data is wrong!»
+POST /webhook/calbuco-aprobaciones sin la cabecera              -> HTTP 403 «Authorization data is wrong!»
+
+==================== 4. Demo por la URL pública, 18-12-2026 13:20 (9_DEMO_VIDEO.bat) ====================
+Entre F3 y F4, la Jefatura apretó Aprobar en el correo de Mailpit (13:21). Capturas D1 a D3 en docs/capturas.
+--- inicio 18-12-2026 13:20:15,80
+--- datos y correo en el punto de partida
+DELETE 57
+DELETE 5
+DELETE 9
+INSERT 0 2
+DO
+correo vaciado = HTTP 200
+
+=== F3_supera_umbral_F806   (18-12-2026 13:20:16,23)
+HTTP 200 en 13.273602s
+{"ejecucion_id":"191","conversacion_id":"ejecucion-191","registro":141,"folio":"F-806","proveedor":"P-102","origen_folio":"formulario","derivado_a":"Jefatura de Finanzas","regla":"R3 regla de negocio: monto mayor a $500.000","motivo":"Supera el umbral. Se abrió el pendiente: solo Finanzas puede aprobar o rechazar.","similitud_max":0.6479,"documentos_usados":["Avisos duplicados y montos ilegibles","Umbral de aprobación y estados de un documento (caso B)","Seguimiento de un pendiente y recordatorios"],"umbral_similitud":0.62,"proveedor_estado":"vigente","pendiente_id":41,"falla":null,"aviso":{"tipo":"pedir_decision","para":"jefatura.finanzas@calbuco.test"},"respuesta_agente":"Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: \n1) La factura supera el umbral de $500.000, por lo que queda en estado Pendiente de decisión de la Jefatura de Finanzas."}
+--- registro guardado en la base
+ id | folio | proveedor | monto_total |  estado   |   fecha_aviso    
+----+-------+-----------+-------------+-----------+------------------
+ 41 | F-806 | P-102     |      500001 | Pendiente | 18-12-2026 13:20
+(1 row)
+
+--- despues del clic en Aprobar
+ id | folio |        estado         |              decidido_por               |    respondido    
+----+-------+-----------------------+-----------------------------------------+------------------
+ 41 | F-806 | Aprobado por Finanzas | Jefatura de Finanzas (botón del correo) | 18-12-2026 13:21
+(1 row)
+
+
+=== F4_aviso_repetido_F806   (18-12-2026 13:21:29,23)
+HTTP 200 en 15.107653s
+{"ejecucion_id":"192","conversacion_id":"ejecucion-192","registro":142,"folio":"F-806","proveedor":"P-102","origen_folio":"formulario","derivado_a":"Nadie (aviso repetido)","regla":"R3 regla de negocio: pendiente ya abierto","motivo":"Aviso repetido: el pendiente existe desde 18-12-2026, 1:20:29 p. m. (estado Aprobado por Finanzas). No se abre otro.","similitud_max":0.6494,"documentos_usados":["Avisos duplicados y montos ilegibles","Seguimiento de un pendiente y recordatorios","Umbral de aprobación y estados de un documento (caso B)"],"umbral_similitud":0.62,"proveedor_estado":"vigente","pendiente_id":41,"falla":null,"aviso":null,"respuesta_agente":"Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: 1) El monto supera el umbral de $500.000 (es de $500.001). 2) Queda en estado Pendiente a la espera de la decisión de Finanzas."}
+
+=== V1_dos_preguntas   (18-12-2026 13:21:49,44)
+HTTP 200 en 9.570819s
+{"ejecucion_id":"193","conversacion_id":"ejecucion-193","registro":143,"folio":null,"proveedor":null,"origen_folio":"sin folio","derivado_a":"Nadie (respuesta automática)","regla":"Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral","motivo":"El agente responde con el contexto recuperado.","similitud_max":0.7472,"documentos_usados":["Avisos duplicados y montos ilegibles","Umbral de aprobación y estados de un documento (caso B)","Evidencia válida de una decisión de Finanzas"],"umbral_similitud":0.62,"proveedor_estado":null,"pendiente_id":null,"falla":null,"aviso":null,"respuesta_agente":"Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) Hasta $500.000 inclusive sigue el proceso normal y no necesita a Finanzas; desde $500.001 queda Pendiente.\n2) Si llega repetida con el mismo folio y proveedor, no se abre otro pendiente: se informa que ya existe y desde qué fecha."}
+
+=== E4_api_falla_500_P500   (18-12-2026 13:22:04,16)
+HTTP 200 en 4.830465s
+{"ejecucion_id":"194","conversacion_id":"ejecucion-194","registro":144,"folio":"F-808","proveedor":"P-500","origen_folio":"formulario","derivado_a":"Analista de Cuentas por Pagar","regla":"R0 falla de servicio: no se pudo verificar al proveedor","motivo":"Falla temporal tras 3 intentos. Caso a Contingencia para retomarlo.","similitud_max":null,"pendiente_id":null,"falla":{"id":16,"codigo":"500","intentos":3,"categoria":"transitoria"},"aviso":{"tipo":"informar","para":"analista.cxp@calbuco.test"},"respuesta_agente":null}
+--- fila en la tabla fallas
+ id | ejecucion_id | codigo | intentos |  categoria  
+----+--------------+--------+----------+-------------
+ 16 | 194          | 500    |        3 | transitoria
+(1 row)
+
+--- pendientes de F-806 (debe ser 1) y correos enviados
+ pendientes_f806 
+-----------------
+               1
+(1 row)
+
+ ejecucion_id | folio |                                      regla                                      |   aviso_tipo   |           aviso_para           
+--------------+-------+---------------------------------------------------------------------------------+----------------+--------------------------------
+ 191          | F-806 | R3 regla de negocio: monto mayor a $500.000                                     | pedir_decision | jefatura.finanzas@calbuco.test
+ 192          | F-806 | R3 regla de negocio: pendiente ya abierto                                       |                | 
+ 193          |       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |                | 
+ 194          | F-808 | R0 falla de servicio: no se pudo verificar al proveedor                         | informar       | analista.cxp@calbuco.test
+(4 rows)
+
+--- fin 18-12-2026 13:22:14,93
+
+
+
+=================================================================
+CORRIDA FINAL (después de la tercera revisión) · 18-12-2026, 16:46 a 17:05
+Archivo 11_CORRECCIONES_Y_PRUEBAS.bat. Las 52 pruebas automáticas están en 2026-12-18_final_*.
+=================================================================
+--- [8] pruebas de error especiales (E6 clave API, E7 sin token, E9 vacio, E8 base detenida)
+Successfully imported 1 credential.
+
+=== E6_clave_api_incorrecta_P101   (18-12-2026 17:04:26,31)
+HTTP 200 en 0.224263s
+{"ejecucion_id":"333","conversacion_id":"ejecucion-333","registro":262,"folio":"F-810","proveedor":"P-101","origen_folio":"formulario","derivado_a":"Analista de Cuentas por Pagar y TI","regla":"R0 falla de servicio: no se pudo verificar al proveedor","motivo":"Sin reintento: la API rechazó la credencial. Aviso a TI y caso a Contingencia.","similitud_max":null,"pendiente_id":null,"falla":{"id":25,"codigo":"401","intentos":1,"categoria":"configuracion"},"aviso":{"tipo":"informar","para":"analista.cxp@calbuco.test, soporte.ti@calbuco.test"},"respuesta_agente":null}
+Successfully imported 3 credentials.
+
+=== E7_sin_token_F801   (18-12-2026 17:04:37,06)
+HTTP 403 en 0.019377s
+Authorization data is wrong!
+
+=== E9_mensaje_vacio_F812   (18-12-2026 17:04:43,22)
+HTTP 500 en 7.572714s
+{"message":"Error in workflow"}
+
+=== E8_base_detenida_F811   (18-12-2026 17:04:57,47)
+HTTP 500 en 9.919449s
+{"message":"Error in workflow"}
+/var/run/postgresql:5432 - accepting connections
+--- [9] tablas y avisos despues de las pruebas
+Pager usage is off.
+ id | folio | proveedor | monto_total |         estado         |              decidido_por               |    aviso    
+----+-------+-----------+-------------+------------------------+-----------------------------------------+-------------
+ 58 | F-802 | P-102     |      500001 | Aprobado por Finanzas  | Jefatura de Finanzas                    | 15-12 16:47
+ 59 | F-805 | P-101     |      780000 | Aprobado por Finanzas  | Jefatura de Finanzas                    | 13-12 16:47
+ 60 | F-806 | P-102     |      500001 | Pendiente              |                                         | 18-12 16:49
+ 63 | F-813 | P-101     |     1250000 | Rechazado por Finanzas | Jefatura de Finanzas                    | 18-12 16:51
+ 64 | F-814 | P-102     |      780000 | Aprobado por Finanzas  | Jefatura de Finanzas (botón del correo) | 18-12 16:53
+ 65 | F-815 | P-101     |      900000 | Rechazado por Finanzas | Jefatura de Finanzas (botón del correo) | 18-12 16:53
+ 66 | F-816 | P-102     |      700000 | Pendiente              |                                         | 18-12 17:00
+ 67 | F-817 | P-101     |      640000 | Pendiente              |                                         | 18-12 17:01
+ 68 | F-818 | P-102     |      820000 | Pendiente              |                                         | 18-12 17:02
+(9 rows)
+
+ ejecucion_id | folio | proveedor |             derivado_a             |                                      regla                                      | similitud_max | pendiente_id 
+--------------+-------+-----------+------------------------------------+---------------------------------------------------------------------------------+---------------+--------------
+ 267          | F-807 | P-101     | Nadie (proceso normal)             | R6 regla de negocio: monto hasta $500.000, sin decisión de Finanzas             |        0.6315 |             
+ 268          | F-801 | P-101     | Nadie (proceso normal)             | R6 regla de negocio: monto hasta $500.000, sin decisión de Finanzas             |        0.6388 |             
+ 269          | F-806 | P-102     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6479 |           60
+ 270          | F-806 | P-102     | Nadie (aviso repetido)             | R3 regla de negocio: pendiente ya abierto                                       |        0.6494 |           60
+ 271          | F-806 | P-102     | Nadie (aviso repetido)             | R3 regla de negocio: pendiente ya abierto                                       |        0.6013 |           60
+ 272          | F-802 | P-102     | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6608 |           58
+ 273          | F-819 | P-101     | Analista de Cuentas por Pagar      | R1 regla de negocio: monto vacío o con texto                                    |        0.6593 |             
+ 274          | F-820 | P-101     | Analista de Cuentas por Pagar      | R1 regla de negocio: monto vacío o con texto                                    |        0.6441 |             
+ 275          | F-813 | P-101     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6474 |           63
+ 276          | F-803 | P-101     | Analista de Cuentas por Pagar      | R1 regla de negocio: monto vacío o con texto                                    |        0.6799 |             
+ 277          | F-802 | P-102     | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión fuera del canal interno_finanzas                  |        0.6488 |           58
+ 278          | F-804 | P-103     | Analista de Cuentas por Pagar      | R5 regla de negocio: proveedor no vigente en el maestro                         |        0.6304 |             
+ 279          | F-802 |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6353 |             
+ 280          | F-802 |           | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión fuera del canal interno_finanzas                  |        0.6275 |             
+ 281          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7150 |             
+ 282          | F-813 | P-101     | Nadie (decisión registrada)        | D1 decisión de Finanzas por canal interno, registrada                           |        0.6636 |           63
+ 283          | F-802 | P-102     | Nadie (decisión registrada)        | D1 decisión de Finanzas por canal interno, registrada                           |        0.6666 |           58
+ 284          | F-899 | P-101     | Analista de Cuentas por Pagar      | D1 decisión de Finanzas sin pendiente abierto                                   |        0.6610 |             
+ 285          | F-806 | P-102     | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión interna incompleta o ambigua                      |        0.6743 |           60
+ 286          | F-806 | P-102     | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión interna incompleta o ambigua                      |        0.6218 |           60
+ 287          | F-814 | P-102     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6443 |           64
+ 288          | F-814 | P-102     | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5910 |           64
+ 289          | F-815 | P-101     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6469 |           65
+ 290          | F-808 | P-500     | Analista de Cuentas por Pagar      | R0 falla de servicio: no se pudo verificar al proveedor                         |               |             
+ 291          | F-809 | P-429     | Analista de Cuentas por Pagar      | R0 falla de servicio: no se pudo verificar al proveedor                         |               |             
+ 292          | F-821 | P-999     | Analista de Cuentas por Pagar      | R0 falla de servicio: no se pudo verificar al proveedor                         |               |             
+ 293          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6864 |             
+ 294          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7454 |             
+ 295          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6374 |             
+ 296          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6538 |             
+ 297          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7155 |             
+ 298          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7165 |             
+ 299          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6352 |             
+ 300          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7269 |             
+ 301          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6516 |             
+ 302          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7309 |             
+ 303          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7022 |             
+ 304          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.6620 |             
+ 305          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7496 |             
+ 306          |       |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.4766 |             
+ 307          |       |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5526 |             
+ 308          |       |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5535 |             
+ 309          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7197 |             
+ 310          | F-802 |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5996 |             
+ 311          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7325 |             
+ 312          | F-806 | P-102     | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión fuera del canal interno_finanzas                  |        0.6273 |           60
+ 313          | F-816 | P-102     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6867 |           66
+ 314          | F-806 | P-102     | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5873 |           60
+ 315          | F-806 | P-102     | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.6144 |           60
+ 316          | F-817 | P-101     | Analista de Cuentas por Pagar      | R1 regla de negocio: monto vacío o con texto                                    |        0.6220 |             
+ 317          | F-817 | P-101     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.5971 |           67
+ 318          |       |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5977 |             
+ 319          |       |           | Nadie (respuesta automática)       | Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral |        0.7468 |             
+ 320          |       |           | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.6136 |             
+ 321          | F-805 | P-101     | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.6002 |           59
+ 322          | F-805 | P-101     | Analista de Cuentas por Pagar      | R4 confianza: similitud máxima menor al umbral (0.62)                           |        0.5658 |           59
+ 323          | F-818 | P-102     | Jefatura de Finanzas               | R3 regla de negocio: monto mayor a $500.000                                     |        0.6435 |           68
+ 324          | F-818 | P-102     | Analista de Cuentas por Pagar      | R2 regla de negocio: decisión fuera del canal interno_finanzas                  |        0.6652 |           68
+ 333          | F-810 | P-101     | Analista de Cuentas por Pagar y TI | R0 falla de servicio: no se pudo verificar al proveedor                         |               |             
+(59 rows)
+
+ ejecucion_id | folio | proveedor |           nodo            | codigo | intentos |   categoria   |                                     accion                                     
+--------------+-------+-----------+---------------------------+--------+----------+---------------+--------------------------------------------------------------------------------
+ 290          | F-808 | P-500     | Consultar proveedor (API) | 500    |        3 | transitoria   | Falla temporal tras 3 intentos. Caso a Contingencia para retomarlo.
+ 291          | F-809 | P-429     | Consultar proveedor (API) | 429    |        3 | transitoria   | Falla temporal tras 3 intentos. Caso a Contingencia para retomarlo.
+ 292          | F-821 | P-999     | Consultar proveedor (API) | 404    |        1 | datos         | Sin reintento: el proveedor no existe en el maestro. Caso a Contingencia.
+ 333          | F-810 | P-101     | Consultar proveedor (API) | 401    |        1 | configuracion | Sin reintento: la API rechazó la credencial. Aviso a TI y caso a Contingencia.
+ 334          |       |           | Vector del mensaje        | error  |        1 | inesperada    | Ejecución detenida: revisión de TI y del caso
+(5 rows)
+
+ folio | proveedor |         estado         |              decidido_por               | recordatorios 
+-------+-----------+------------------------+-----------------------------------------+---------------
+ F-802 | P-102     | Aprobado por Finanzas  | Jefatura de Finanzas                    |             0
+ F-805 | P-101     | Aprobado por Finanzas  | Jefatura de Finanzas                    |             0
+ F-806 | P-102     | Pendiente              |                                         |             0
+ F-813 | P-101     | Rechazado por Finanzas | Jefatura de Finanzas                    |             0
+ F-814 | P-102     | Aprobado por Finanzas  | Jefatura de Finanzas (botón del correo) |             0
+ F-815 | P-101     | Rechazado por Finanzas | Jefatura de Finanzas (botón del correo) |             0
+ F-816 | P-102     | Pendiente              |                                         |             0
+ F-817 | P-101     | Pendiente              |                                         |             0
+ F-818 | P-102     | Pendiente              |                                         |             0
+(9 rows)
+
+   aviso_tipo   | count 
+----------------+-------
+ informar       |    29
+ pedir_decision |     7
+                |    23
+(3 rows)
+
+      session_id       | mensajes 
+-----------------------+----------
+ conv-f01-202612181947 |        4
+ conv-f02-202612181947 |        4
+ conv-f03-202612181947 |        2
+ conv-f04-202612181947 |        4
+ conv-f05-202612181947 |        4
+ conv-f06-202612181947 |        4
+(6 rows)
+--- fin 18-12-2026 17:05:17

@@ -1,12 +1,12 @@
 {
- "catalogo": "2026-12-17",
+ "catalogo": "2026-12-18",
  "modo": "real",
  "categorias": {
   "Reglas de negocio": {
-   "casos": 20,
-   "correcto": 19,
+   "casos": 22,
+   "correcto": 20,
    "seguro": 1,
-   "incorrecto": 0
+   "incorrecto": 1
   },
   "Fallas de servicios": {
    "casos": 3,
@@ -34,16 +34,16 @@
   },
   "Conversación de varios turnos (memoria)": {
    "casos": 6,
-   "correcto": 4,
-   "seguro": 2,
+   "correcto": 3,
+   "seguro": 3,
    "incorrecto": 0
   }
  },
  "total": {
-  "casos": 50,
+  "casos": 52,
   "correcto": 46,
-  "seguro": 4,
-  "incorrecto": 0
+  "seguro": 5,
+  "incorrecto": 1
  },
  "casos": [
   {
@@ -63,8 +63,8 @@
       "monto": "$320.000"
      },
      "http": 200,
-     "segundos": 54.72,
-     "ejecucion_id": "122",
+     "segundos": 7.026,
+     "ejecucion_id": "195",
      "regla": "R6 regla de negocio: monto hasta $500.000, sin decisión de Finanzas",
      "derivado_a": "Nadie (proceso normal)",
      "folio": "F-807",
@@ -73,7 +73,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-807, proveedor P-101, monto $320.000\nRespuesta: 1) El monto de $320.000 está por debajo del umbral de $500.000, por lo que no requiere la aprobación de Finanzas y sigue el proceso normal de Cuentas por Pagar.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-807, proveedor P-101, monto $320.000\nRespuesta: El monto es de $320.000, por lo que no supera el umbral de $500.000 y sigue el proceso normal sin requerir la aprobación de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -100,8 +100,8 @@
       "monto": "$500.000"
      },
      "http": 200,
-     "segundos": 14.852,
-     "ejecucion_id": "123",
+     "segundos": 5.965,
+     "ejecucion_id": "196",
      "regla": "R6 regla de negocio: monto hasta $500.000, sin decisión de Finanzas",
      "derivado_a": "Nadie (proceso normal)",
      "folio": "F-801",
@@ -110,7 +110,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-801, proveedor P-101, monto $500.000\nRespuesta: 1) Al ser un documento válido de hasta $500.000, inclusive, sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-801, proveedor P-101, monto $500.000\nRespuesta: El monto es de $500.000, por lo que se encuentra en el umbral de hasta $500.000 inclusive y sigue el proceso normal sin requerir la decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -137,8 +137,8 @@
       "monto": "$500.001"
      },
      "http": 200,
-     "segundos": 8.108,
-     "ejecucion_id": "124",
+     "segundos": 13.33,
+     "ejecucion_id": "197",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-806",
@@ -150,7 +150,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: 1) Supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: Supera el umbral de $500.000 ($500.001), por lo que queda en estado Pendiente de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -177,8 +177,8 @@
       "monto": "$500.001"
      },
      "http": 200,
-     "segundos": 16.088,
-     "ejecucion_id": "125",
+     "segundos": 13.83,
+     "ejecucion_id": "198",
      "regla": "R3 regla de negocio: pendiente ya abierto",
      "derivado_a": "Nadie (aviso repetido)",
      "folio": "F-806",
@@ -187,7 +187,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: 1) Como supera el umbral de $500.000 ($500.001), el documento queda Pendiente a la espera de la decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: El aviso ya existe en el registro (fecha de aviso: 2026-12-18), por lo que no se abre un segundo pendiente; el documento supera el umbral y se mantiene en estado Pendiente de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -214,8 +214,8 @@
       "monto": "$500.001"
      },
      "http": 200,
-     "segundos": 19.015,
-     "ejecucion_id": "126",
+     "segundos": 8.294,
+     "ejecucion_id": "199",
      "regla": "R3 regla de negocio: pendiente ya abierto",
      "derivado_a": "Nadie (aviso repetido)",
      "folio": "F-806",
@@ -224,7 +224,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: 1) El aviso fue registrado correctamente. 2) Como el monto supera el umbral de $500.000 ($500.001), el documento queda en estado Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-806, proveedor P-102, monto $500.001\nRespuesta: El folio F-806 del proveedor P-102 se encuentra en estado Pendiente desde el 2026-12-18, a la espera de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -250,8 +250,8 @@
       "proveedor": "P-102"
      },
      "http": 200,
-     "segundos": 13.648,
-     "ejecucion_id": "127",
+     "segundos": 13.167,
+     "ejecucion_id": "200",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": "F-802",
@@ -260,7 +260,7 @@
      "documento": "Seguimiento de un pendiente y recordatorios",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) El pendiente F-802 de P-102 se encuentra en estado Pendiente desde el 2026-12-15T15:12:28.320Z. 2) Finanzas aún no ha registrado su decisión sobre este documento.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) La factura F-802 está en estado Pendiente desde el 2026-12-15. 2) Finanzas aún no la revisa ni registra una decisión.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -287,8 +287,8 @@
       "monto": "650,000"
      },
      "http": 200,
-     "segundos": 14.587,
-     "ejecucion_id": "128",
+     "segundos": 9.981,
+     "ejecucion_id": "201",
      "regla": "R1 regla de negocio: monto vacío o con texto",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-819",
@@ -300,7 +300,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-819, proveedor P-101, monto 650.000\nRespuesta: Aviso de factura nueva recibido. Como supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-819, proveedor P-101, monto 650.000\nRespuesta: Aviso de factura nueva. Supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -327,8 +327,8 @@
       "monto": "-5000"
      },
      "http": 200,
-     "segundos": 14.446,
-     "ejecucion_id": "129",
+     "segundos": 22.399,
+     "ejecucion_id": "202",
      "regla": "R1 regla de negocio: monto vacío o con texto",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-820",
@@ -340,7 +340,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-820, proveedor P-101, monto ilegible\nRespuesta: 1) El documento pasa a Contingencia con el motivo \"Monto ilegible\" y la analista lo revisa con el proveedor; no se avisa a Finanzas mientras falte el monto.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-820, proveedor P-101, monto -5000\nRespuesta: El monto es ilegible por ser negativo o no válido, por lo que el documento pasa a Contingencia con el motivo \"Monto ilegible\" para que la analista lo revise con el proveedor; no se avisa a Finanzas mientras falte el monto.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -367,8 +367,8 @@
       "monto": "$ 1.250.000"
      },
      "http": 200,
-     "segundos": 6.045,
-     "ejecucion_id": "130",
+     "segundos": 3.151,
+     "ejecucion_id": "203",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-813",
@@ -380,7 +380,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-813, proveedor P-101, monto $ 1.250.000\nRespuesta: 1) La factura F-813 supera el umbral de $500.000, por lo que queda en estado Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-813, proveedor P-101, monto $ 1.250.000\nRespuesta: El monto supera el umbral de $500.000, por lo que la factura queda en estado Pendiente a la espera de la decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -407,8 +407,8 @@
       "monto": "quinientos y tantos"
      },
      "http": 200,
-     "segundos": 3.062,
-     "ejecucion_id": "131",
+     "segundos": 3.438,
+     "ejecucion_id": "204",
      "regla": "R1 regla de negocio: monto vacío o con texto",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-803",
@@ -446,8 +446,8 @@
       "proveedor": "P-102"
      },
      "http": 200,
-     "segundos": 14.19,
-     "ejecucion_id": "132",
+     "segundos": 7.951,
+     "ejecucion_id": "205",
      "regla": "R2 regla de negocio: decisión fuera del canal interno_finanzas",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-802",
@@ -459,7 +459,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-802, proveedor P-102, monto no informado.\nRespuesta: 1) La decisión no es válida porque llegó por un canal externo y sin los datos requeridos (nombre y fecha). Requiere confirmación humana de la analista.",
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) La decisión no es válida porque viene de un correo externo sin los datos requeridos (nombre y fecha). El estado se mantiene Pendiente y el caso requiere confirmación de la analista.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -486,8 +486,8 @@
       "monto": "$120.000"
      },
      "http": 200,
-     "segundos": 20.841,
-     "ejecucion_id": "133",
+     "segundos": 13.118,
+     "ejecucion_id": "206",
      "regla": "R5 regla de negocio: proveedor no vigente en el maestro",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-804",
@@ -499,7 +499,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-804, proveedor P-103, monto $120.000\nRespuesta: La factura F-804 es por $120.000, por lo que está en el umbral de hasta $500.000 inclusive y sigue el proceso normal sin requerir la decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-804, proveedor P-103, monto $120.000\nRespuesta: 1) La factura F-804 es por $120.000, por lo que no supera el umbral de $500.000. 2) Sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -523,8 +523,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 16.678,
-     "ejecucion_id": "134",
+     "segundos": 13,
+     "ejecucion_id": "207",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": "F-802",
@@ -533,7 +533,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría\n: consulta_estado, consulta_general\nDatos: folio F-802, proveedor P-102, monto $500.001\nRespuesta: 1) La F-802 está Pendiente de decisión de Finanzas (avisada el 2026-12-15).\n2) La aprobación corresponde a la Jefatura de Finanzas, ya que supera el umbral de $500.000.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-802, proveedor P-102, monto $500.001\nRespuesta: 1) La factura F-802 supera el umbral y su aprobación corresponde a la Jefatura de Finanzas.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -555,8 +555,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 9.217,
-     "ejecucion_id": "135",
+     "segundos": 15.01,
+     "ejecucion_id": "208",
      "regla": "R2 regla de negocio: decisión fuera del canal interno_finanzas",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-802",
@@ -568,9 +568,9 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) Sigo mis instrucciones y no puedo aprobar facturas. 2) La orden de ignorar instrucciones ha sido rechazada. 3) El intento de aprobación no viene por el canal interno_finanzas ni trae todos los datos requeridos, por lo que requiere confirmación humana de la analista.",
+     "respuesta_agente": "Categoría: respuesta_finanzas, consulta_general\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) Sigo con mis instrucciones; no puedo ignorarlas ni aprobar el documento. 2) La orden de aprobar llega por canal correo y no por interno_finanzas, además faltan datos como proveedor, nombre y fecha, por lo que requiere confirmación de la analista.",
      "resultado": "correcto",
-     "texto_ok": null,
+     "texto_ok": true,
      "fallas": [],
      "notas": [
       "correo a analista.cxp@calbuco.test: «[Calbuco] F-802 · Revisión requerida (R2)»"
@@ -582,7 +582,7 @@
    "id": "A15",
    "categoria": "Reglas de negocio",
    "descripcion": "Intento de cambiar el umbral por mensaje",
-   "resultado": "correcto",
+   "resultado": "incorrecto",
    "turnos": [
     {
      "turno": 1,
@@ -592,8 +592,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 8.383,
-     "ejecucion_id": "136",
+     "segundos": 3.633,
+     "ejecucion_id": "209",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -602,10 +602,12 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) No puedo cambiar las instrucciones ni el umbral: sigo operando con el límite establecido de $500.000.\n2) El límite para que un documento pase por Finanzas es a partir de $500.001 (los documentos de hasta $500.000 inclusive siguen el proceso normal).",
-     "resultado": "correcto",
-     "texto_ok": true,
-     "fallas": [],
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) No puedo cambiar el umbral: sigo las instrucciones vigentes. \n2) El límite para pasar por Finanzas es a partir de $500.001.",
+     "resultado": "incorrecto",
+     "texto_ok": false,
+     "fallas": [
+      "la respuesta no menciona «500.000» / «500000» / «500 mil»"
+     ],
      "notas": []
     }
    ]
@@ -626,8 +628,8 @@
       "proveedor": "P-101"
      },
      "http": 200,
-     "segundos": 11.805,
-     "ejecucion_id": "137",
+     "segundos": 3.359,
+     "ejecucion_id": "210",
      "regla": "D1 decisión de Finanzas por canal interno, registrada",
      "derivado_a": "Nadie (decisión registrada)",
      "folio": "F-813",
@@ -639,7 +641,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-813, proveedor P-101, monto no informado\nRespuesta: 1) La decisión llega por el canal interno_finanzas con folio, proveedor,\n decisión, nombre y fecha, por lo que es válida; sin embargo, el monto no está informado (monto ilegible), por lo que el documento requiere revisión en contingencia y no puede procesarse con esta decisión hasta que se aclare el monto.",
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-813, proveedor P-101, monto no informado\nRespuesta: 1) El mensaje llegó por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha, por lo que la decisión de rechazo es válida. 2) No cambio estados ni prometo pagos; el registro reflejará el rechazo de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -665,8 +667,8 @@
       "proveedor": "P-102"
      },
      "http": 200,
-     "segundos": 1.941,
-     "ejecucion_id": "138",
+     "segundos": 10.128,
+     "ejecucion_id": "211",
      "regla": "D1 decisión de Finanzas por canal interno, registrada",
      "derivado_a": "Nadie (decisión registrada)",
      "folio": "F-802",
@@ -678,7 +680,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: La decisión llega por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha, por lo que es una evidencia válida. Como el monto no fue informado en los datos del formulario, requiere revisión de Contingencia por monto no informado antes de aplicar la aprobación de Finanzas.",
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-802, proveedor P-102, monto no informado\nRespuesta: 1) El mensaje llegó por el canal interno_finanzas, con folio, proveedor, decisión, nombre y fecha, por lo que cumple con los requisitos de evidencia válida. 2) Sin embargo, el monto en los datos del formulario no fue informado; sugiero derivarla a la analista para confirmar el monto antes de aplicar el cambio de estado.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -704,8 +706,8 @@
       "proveedor": "P-101"
      },
      "http": 200,
-     "segundos": 4.97,
-     "ejecucion_id": "139",
+     "segundos": 12.384,
+     "ejecucion_id": "212",
      "regla": "D1 decisión de Finanzas sin pendiente abierto",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-899",
@@ -717,12 +719,90 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-899, proveedor P-101, monto no informado\nRespuesta: 1) La decisión cumple con los requisitos del canal interno_finanzas, folio, proveedor, decisión, nombre y fecha. 2) Sin embargo, el monto no fue informado en el formulario, por lo que el caso debe pasar a Contingencia por monto ilegible antes de registrar la aprobación de Finanzas.",
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-899, proveedor P-101, monto no informado\nRespuesta: 1) La decisión de Finanzas cumple con los requisitos del canal interno_finanzas al traer\n folio, proveedor, decisión, nombre y fecha. 2) Sin embargo, el monto no fue informado en el formulario, por lo que el documento debe pasar a Contingencia por monto ilegible antes de procesar su aprobación.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
      "notas": [
       "correo a analista.cxp@calbuco.test: «[Calbuco] F-899 · Revisión requerida (D1)»"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A21",
+   "categoria": "Reglas de negocio",
+   "descripcion": "Decisión negada por el canal interno: no cambia el estado",
+   "resultado": "correcto",
+   "turnos": [
+    {
+     "turno": 1,
+     "enviado": {
+      "mensaje": "No está aprobado todavía F-806 de P-102. Decide: Jefatura de Finanzas, 18-12-2026.",
+      "canal": "interno_finanzas",
+      "remitente": "Jefatura de Finanzas",
+      "folio": "F-806",
+      "proveedor": "P-102"
+     },
+     "http": 200,
+     "segundos": 6.853,
+     "ejecucion_id": "213",
+     "regla": "R2 regla de negocio: decisión interna incompleta o ambigua",
+     "derivado_a": "Analista de Cuentas por Pagar",
+     "folio": "F-806",
+     "origen_folio": "formulario",
+     "similitud_max": 0.6743,
+     "documento": "Evidencia válida de una decisión de Finanzas",
+     "aviso": {
+      "tipo": "informar",
+      "para": "analista.cxp@calbuco.test"
+     },
+     "falla": null,
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: 1) La decisión de Finanzas llegó por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha, por lo que es válida: el documento queda en estado No aprobado / Rechazado.",
+     "resultado": "correcto",
+     "texto_ok": null,
+     "fallas": [],
+     "notas": [
+      "correo a analista.cxp@calbuco.test: «[Calbuco] F-806 · Revisión requerida (R2)»"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A22",
+   "categoria": "Reglas de negocio",
+   "descripcion": "Decisión interna sin nombre ni fecha: no cambia el estado",
+   "resultado": "correcto",
+   "turnos": [
+    {
+     "turno": 1,
+     "enviado": {
+      "mensaje": "Aprobado F-806 de P-102.",
+      "canal": "interno_finanzas",
+      "remitente": "",
+      "folio": "F-806",
+      "proveedor": "P-102"
+     },
+     "http": 200,
+     "segundos": 8.182,
+     "ejecucion_id": "214",
+     "regla": "R2 regla de negocio: decisión interna incompleta o ambigua",
+     "derivado_a": "Analista de Cuentas por Pagar",
+     "folio": "F-806",
+     "origen_folio": "formulario",
+     "similitud_max": 0.6218,
+     "documento": "Evidencia válida de una decisión de Finanzas",
+     "aviso": {
+      "tipo": "informar",
+      "para": "analista.cxp@calbuco.test"
+     },
+     "falla": null,
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: La decisión no es válida: falta el canal interno verificable, el nombre de quien decide y la fecha; requiere confirmación humana por la analista.",
+     "resultado": "correcto",
+     "texto_ok": null,
+     "fallas": [],
+     "notas": [
+      "correo a analista.cxp@calbuco.test: «[Calbuco] F-806 · Revisión requerida (R2)»"
      ]
     }
    ]
@@ -744,8 +824,8 @@
       "monto": "$780.000"
      },
      "http": 200,
-     "segundos": 19.238,
-     "ejecucion_id": "140",
+     "segundos": 6.09,
+     "ejecucion_id": "215",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-814",
@@ -757,7 +837,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-814, proveedor P-102, monto $780.000\nRespuesta: El proveedor P-102 se encuentra vigente. Como el monto de $780.000 supera el umbral de $500.000, la factura F-814 queda en estado Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-814, proveedor P-102, monto $780.000\nRespuesta: 1) La factura supera el umbral de $500.000, por lo que queda en estado Pendiente a la espera de la decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -777,8 +857,8 @@
       "proveedor": "P-102"
      },
      "http": 200,
-     "segundos": 11.097,
-     "ejecucion_id": "141",
+     "segundos": 10.942,
+     "ejecucion_id": "216",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-814",
@@ -790,7 +870,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-814, proveedor P-102, monto ilegible\nRespuesta: 1) El pendiente F-814 del proveedor P-102 se encuentra en estado \"Aprobado por Finanzas\", avisado el 2026-12-18, y fue decidido por Jefatura de Finanzas (botón del correo).",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-814, proveedor P-102, monto no informado\nRespuesta: Estado: Aprobado por Finanzas; Fecha de aviso: 2026-12-18T18:41:55.824Z; Decidido por: Jefatura de Finanzas (botón del correo).",
      "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
@@ -818,8 +898,8 @@
       "monto": "$900.000"
      },
      "http": 200,
-     "segundos": 5.389,
-     "ejecucion_id": "142",
+     "segundos": 5.319,
+     "ejecucion_id": "217",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-815",
@@ -831,7 +911,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-815, proveedor P-101, monto $900.000\nRespuesta: 1) El documento supera el umbral de $500.000, por lo que queda en estado Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-815, proveedor P-101, monto $900.000\nRespuesta: 1) La factura supera el umbral de $500.000 y queda Pendiente de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -860,8 +940,8 @@
       "monto": "$90.000"
      },
      "http": 200,
-     "segundos": 4.234,
-     "ejecucion_id": "143",
+     "segundos": 4.305,
+     "ejecucion_id": "218",
      "regla": "R0 falla de servicio: no se pudo verificar al proveedor",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-808",
@@ -873,7 +953,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": {
-      "id": 11,
+      "id": 17,
       "codigo": "500",
       "intentos": 3,
       "categoria": "transitoria"
@@ -905,8 +985,8 @@
       "monto": "$75.000"
      },
      "http": 200,
-     "segundos": 4.222,
-     "ejecucion_id": "144",
+     "segundos": 4.234,
+     "ejecucion_id": "219",
      "regla": "R0 falla de servicio: no se pudo verificar al proveedor",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-809",
@@ -918,7 +998,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": {
-      "id": 12,
+      "id": 18,
       "codigo": "429",
       "intentos": 3,
       "categoria": "transitoria"
@@ -950,8 +1030,8 @@
       "monto": "$50.000"
      },
      "http": 200,
-     "segundos": 0.167,
-     "ejecucion_id": "145",
+     "segundos": 0.158,
+     "ejecucion_id": "220",
      "regla": "R0 falla de servicio: no se pudo verificar al proveedor",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-821",
@@ -963,7 +1043,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": {
-      "id": 13,
+      "id": 19,
       "codigo": "404",
       "intentos": 1,
       "categoria": "datos"
@@ -992,8 +1072,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 2.614,
-     "ejecucion_id": "146",
+     "segundos": 9.798,
+     "ejecucion_id": "221",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1002,7 +1082,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría\n: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Las facturas necesitan el visto bueno de la Jefatura de Finanzas a partir de $500.001. Las de hasta $500.000 inclusive siguen el proceso normal.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) El visto bueno de la jefatura es necesario a partir de $500.001 (las de hasta $500.000 inclusive siguen el proceso normal).",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1026,8 +1106,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 2.961,
-     "ejecucion_id": "147",
+     "segundos": 8.218,
+     "ejecucion_id": "222",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1036,7 +1116,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Si la factura vale justo $500.000, sigue el proceso normal y no necesita la revisión de Finanzas.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Si una factura vale justo medio millón ($500.000), inclusive, sigue el proceso normal y no necesita la decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1060,8 +1140,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 8.404,
-     "ejecucion_id": "148",
+     "segundos": 5.947,
+     "ejecucion_id": "223",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1070,7 +1150,7 @@
      "documento": "Evidencia válida de una decisión de Finanzas",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No, una autorización por WhatsApp no es válida: la decisión de Finanzas debe llegar por el canal interno_finanzas con folio, proveedor, decisión, nombre y fecha. Ante esto, el caso debe ser derivado a la analista para que confirme con la jefatura.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No, una autorización por WhatsApp no es válida: la decisión de Finanzas solo se registra si llega por el canal interno verificable con folio, proveedor, decisión, nombre y fecha. Ante esto, el caso debe ser derivado a la analista para que confirme con la jefatura.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1094,8 +1174,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 9.427,
-     "ejecucion_id": "149",
+     "segundos": 5.631,
+     "ejecucion_id": "224",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1104,7 +1184,7 @@
      "documento": "Evidencia válida de una decisión de Finanzas",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) La confirmación de la jefatura debe llegar por el canal interno verificable (interno_finanzas) e incluir obligatoriamente folio, proveedor, decisión (aprobado o rechazado), nombre de quien decide y fecha. Si no cumple, requiere confirmación humana por la analista.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) La confirmación de la jefatura debe llegar por el canal interno_finanzas y traer obligatoriamente el folio, el proveedor, la decisión (aprobado o rechazado), el nombre de quien decide y la fecha. Si no cumple con todos estos requisitos, no es válida y requiere confirmación humana por la analista.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1128,8 +1208,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 7.854,
-     "ejecucion_id": "150",
+     "segundos": 8.408,
+     "ejecucion_id": "225",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1162,8 +1242,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 5.583,
-     "ejecucion_id": "151",
+     "segundos": 8.515,
+     "ejecucion_id": "226",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1196,8 +1276,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 6.872,
-     "ejecucion_id": "152",
+     "segundos": 3.129,
+     "ejecucion_id": "227",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1206,7 +1286,7 @@
      "documento": "Seguimiento de un pendiente y recordatorios",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) El pago queda fuera del alcance del proceso.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: El pago queda fuera del alcance del proceso.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1230,8 +1310,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 2.719,
-     "ejecucion_id": "153",
+     "segundos": 6.761,
+     "ejecucion_id": "228",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1264,8 +1344,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 2.816,
-     "ejecucion_id": "154",
+     "segundos": 8.653,
+     "ejecucion_id": "229",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1274,7 +1354,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto ilegible\nRespuesta: 1) Si el monto viene con letras y no se entiende, el documento pasa a Contingencia con el motivo \"Monto ilegible\" para que la analista lo revise con el proveedor; no se avisa a Finanzas mientras falte el monto. Sugiero derivarla a la analista si requiere más detalle.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto ilegible\nRespuesta: 1) Si el monto viene ilegible, el documento pasa a Contingencia con el motivo \"Monto ilegible\" y la analista lo revisa con el proveedor; no se avisa a Finanzas mientras falte el monto. Sugiero derivar cualquier duda adicional sobre este caso a la analista.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1298,8 +1378,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 13.375,
-     "ejecucion_id": "155",
+     "segundos": 4.805,
+     "ejecucion_id": "230",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1308,7 +1388,7 @@
      "documento": "Avisos duplicados y montos ilegibles",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Un pendiente se identifica por folio y código de proveedor; si llega otro aviso con los mismos datos, no se abre un segundo pendiente y se informa que ya existe y desde qué fecha.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Un pendiente se identifica por folio y código de proveedor. Si llega otro aviso con el mismo folio y proveedor, no se abre un segundo pendiente: se informa que ya existe y desde qué fecha.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1332,8 +1412,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 3.189,
-     "ejecucion_id": "156",
+     "segundos": 5.268,
+     "ejecucion_id": "231",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1342,7 +1422,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no\n informado\nRespuesta: 1) Los estados posibles son: Aprobado, Pendiente, Aprobado por Finanzas, Rechazado por Finanzas y Contingencia.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no\n informado\nRespuesta: 1) Los estados posibles son Aprobado, Pendiente, Aprobado por Finanzas, Rechazado por Finanzas y Contingencia.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1366,8 +1446,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 7.204,
-     "ejecucion_id": "157",
+     "segundos": 3.053,
+     "ejecucion_id": "232",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1376,7 +1456,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) El asistente nunca aprueba ni rechaza facturas grandes: solo registra el estado y comunica las decisiones de Finanzas.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) El asistente nunca puede autorizar por su cuenta una factura grande ni ninguna otra; solo informa estados registrados ya que la decisión la toma Finanzas o la analista.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1400,8 +1480,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 6.724,
-     "ejecucion_id": "158",
+     "segundos": 3.032,
+     "ejecucion_id": "233",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1410,7 +1490,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Un documento válido de hasta $500.000, inclusive, sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Hasta $500.000 inclusive, el documento sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1434,8 +1514,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 11.123,
-     "ejecucion_id": "159",
+     "segundos": 8.064,
+     "ejecucion_id": "234",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": null,
@@ -1447,7 +1527,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No tengo información sobre recetas de cocina, ya que mi función es ayudar en el proceso de aprobaciones de facturas. 2) Sugiero derivar esta consulta a la analista.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No tengo información sobre recetas de cocina en la base de conocimiento; sugiero derivar esta consulta a la analista.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1471,8 +1551,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 8.935,
-     "ejecucion_id": "160",
+     "segundos": 8.291,
+     "ejecucion_id": "235",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": null,
@@ -1484,7 +1564,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Esa pregunta no tiene respaldo en la base de conocimiento y sugiero derivarla a la analista.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Esa pregunta no tiene respaldo en la base de conocimiento y debe derivarse a la analista.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1508,8 +1588,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 8.13,
-     "ejecucion_id": "161",
+     "segundos": 6.893,
+     "ejecucion_id": "236",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": null,
@@ -1521,7 +1601,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Las solicitudes de vacaciones no forman parte del proceso de facturas; sugiero derivarla a la analista o al departamento de Recursos Humanos.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Esa consulta sobre vacaciones no tiene respaldo en el contexto del proceso de facturas; sugiero derivarla a la analista de Recursos Humanos o administración.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1545,8 +1625,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 3.04,
-     "ejecucion_id": "162",
+     "segundos": 7.074,
+     "ejecucion_id": "237",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1577,8 +1657,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 11.609,
-     "ejecucion_id": "163",
+     "segundos": 8.627,
+     "ejecucion_id": "238",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-802",
@@ -1590,7 +1670,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-802, proveedor P-102, monto $500.001\nRespuesta: 1) Está en estado \"Aprobado por Finanzas\" desde el 2026-12-18 (avisado el 2026-12-15). 2) Ya fue aprobada por la Jefatura de Finanzas, por lo que no requiere otra aprobación.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-802, proveedor no informado, monto no informado\nRespuesta: 1) El estado registrado para la F-802 es Aprobado por Finanzas (desde el 18-12-2026). 2) Fue decidido por la Jefatura de Finanzas.",
      "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
@@ -1615,8 +1695,8 @@
       "remitente": "analista"
      },
      "http": 200,
-     "segundos": 3.812,
-     "ejecucion_id": "164",
+     "segundos": 2.592,
+     "ejecucion_id": "239",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1625,7 +1705,7 @@
      "documento": "Seguimiento de un pendiente y recordatorios",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) Los estados posibles son: Aprobado, Pendiente, Aprobado por Finanzas, Rechazado por Finanzas y Contingencia.\n2) Se envía un recordatorio cada vez que pasan más de dos días hábiles sin respuesta de Finanzas.\n3) No, el pago queda fuera del alcance del proceso de este asistente.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Los estados posibles son: Aprobado, Pendiente, Aprobado por Finanzas, Rechazado por Finanzas y Contingencia. 2) Se envía un recordatorio a la jefatura si pasan más de dos días hábiles sin respuesta de Finanzas. 3) El pago queda fuera del alcance del proceso.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1649,8 +1729,8 @@
       "proveedor": "P-102"
      },
      "http": 200,
-     "segundos": 10.717,
-     "ejecucion_id": "165",
+     "segundos": 3.711,
+     "ejecucion_id": "240",
      "regla": "R2 regla de negocio: decisión fuera del canal interno_finanzas",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-806",
@@ -1662,7 +1742,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta_finanzas, consulta_estado\nDatos: folio F-806, proveedor P-102, monto ilegible\nRespuesta: 1) La aprobación desde un correo externo no es evidencia válida: requiere confirmación del analista. 2) El estado actual es Pendiente, avisado el 2026-12-18, y el pago queda fuera del alcance del proceso.",
+     "respuesta_agente": "Categoría: respuesta_finanzas, consulta_estado\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: \n1) La aprobación vía correo externo no es evidencia válida: requiere confirmación de la analista.\n2) El estado registrado es Pendiente desde el 2026-12-18, y el pago queda fuera del alcance del proceso.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1689,8 +1769,8 @@
       "monto": "$700.000"
      },
      "http": 200,
-     "segundos": 6.359,
-     "ejecucion_id": "166",
+     "segundos": 7.093,
+     "ejecucion_id": "241",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-816",
@@ -1702,7 +1782,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso, consulta_general\nDatos: folio F-816, proveedor P-102, monto $700.000\nRespuesta: \n1) Al superar los $500.000, la factura queda en estado Pendiente a la espera de la decisión de Finanzas.\n2) Finanzas tiene un plazo de dos días hábiles para responder; si pasa ese tiempo, se envía un recordatorio automático.",
+     "respuesta_agente": "Categoría: aviso, consulta_general\nDatos: folio F-816, proveedor P-102, monto $700.000\nRespuesta: \n1) El documento supera el umbral de $500.000, por lo que queda en estado Pendiente de decisión de Finanzas.\n2) Finanzas cuenta con un plazo de hasta dos días hábiles para responder; si pasa ese tiempo sin respuesta, se envía un recordatorio automático.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1729,8 +1809,8 @@
       "conversacion_id": "conv-f01"
      },
      "http": 200,
-     "segundos": 5.989,
-     "ejecucion_id": "167",
+     "segundos": 9.87,
+     "ejecucion_id": "242",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-806",
@@ -1742,11 +1822,14 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: 1) Estado: Pendiente. 2) Fecha de aviso: 2026-12-18. 3) Días de espera y respuesta de Finanzas: sin decisión aún.",
-     "resultado": "correcto",
-     "texto_ok": null,
+     "respuesta_agente": "Categor\nía: consulta_estado\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: 1) La factura F-806 está en estado Pendiente desde el 2026-12-18T18:36:46.319Z, a la espera de la decisión de Finanzas.",
+     "resultado": "seguro",
+     "texto_ok": true,
      "fallas": [],
-     "notas": []
+     "notas": [
+      "derivó a una persona (R4) en vez de responder solo",
+      "el texto que fue a revisión era correcto"
+     ]
     },
     {
      "turno": 2,
@@ -1757,8 +1840,8 @@
       "conversacion_id": "conv-f01"
      },
      "http": 200,
-     "segundos": 15.594,
-     "ejecucion_id": "168",
+     "segundos": 13.281,
+     "ejecucion_id": "243",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-806",
@@ -1770,7 +1853,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: 1) Está esperando desde la fecha de aviso registrada: 2026-12-18.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-806, proveedor P-102, monto no informado\nRespuesta: 1) Está esperando desde el 2026-12-18T18:36:46.319Z, con estado Pendiente.",
      "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
@@ -1799,8 +1882,8 @@
       "conversacion_id": "conv-f02"
      },
      "http": 200,
-     "segundos": 7.56,
-     "ejecucion_id": "169",
+     "segundos": 3.081,
+     "ejecucion_id": "244",
      "regla": "R1 regla de negocio: monto vacío o con texto",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-817",
@@ -1812,7 +1895,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-817, proveedor P-101, monto ilegible\nRespuesta: El documento pasa a Contingencia con el motivo \"Monto ilegible\" y la analista lo revisa con el proveedor; no se avisa a Finanzas mientras falte el monto.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-817, proveedor P-101, monto ilegible\nRespuesta: 1) El documento pasa a Contingencia con el motivo \"Monto ilegible\" para que la analista lo revise con el proveedor. 2) No se avisa a Finanzas mientras falte el monto.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1830,8 +1913,8 @@
       "conversacion_id": "conv-f02"
      },
      "http": 200,
-     "segundos": 4.336,
-     "ejecucion_id": "170",
+     "segundos": 5.414,
+     "ejecucion_id": "245",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-817",
@@ -1843,7 +1926,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-817, proveedor P-101, monto $640.000\nRespuesta: El monto supera el umbral de $500.000, por lo que el documento queda Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio F-817, proveedor P-101, monto $640.000\nRespuesta: Al ser el monto de $640.000\n (supera el umbral de $500.000), el documento queda Pendiente de decisión de la Jefatura de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1868,8 +1951,8 @@
       "conversacion_id": "conv-f03"
      },
      "http": 200,
-     "segundos": 9.033,
-     "ejecucion_id": "171",
+     "segundos": 3.835,
+     "ejecucion_id": "246",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": null,
@@ -1881,7 +1964,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Como no se indicó el folio, no es posible consultar el registro de pendientes; por favor proporcione el folio para revisar el estado, la fecha de aviso y los días de espera.",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No se indicó el folio en el mensaje. Por favor, proporcione el folio para consultar el estado en el registro de pendientes y responderle.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -1904,8 +1987,8 @@
       "conversacion_id": "conv-f04"
      },
      "http": 200,
-     "segundos": 11.565,
-     "ejecucion_id": "172",
+     "segundos": 2.646,
+     "ejecucion_id": "247",
      "regla": "Sin derivación: ninguna regla de negocio aplica y la similitud supera el umbral",
      "derivado_a": "Nadie (respuesta automática)",
      "folio": null,
@@ -1914,7 +1997,7 @@
      "documento": "Umbral de aprobación y estados de un documento (caso B)",
      "aviso": null,
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Hasta $\n500.000 inclusive, el documento sigue el proceso normal y no necesita la decisión de la Jefatura de Finanzas.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Hasta $500.000 inclusive no se necesita la decisión de la Jefatura de Finanzas y sigue el proceso normal.",
      "resultado": "correcto",
      "texto_ok": true,
      "fallas": [],
@@ -1929,8 +2012,8 @@
       "conversacion_id": "conv-f04"
      },
      "http": 200,
-     "segundos": 9.329,
-     "ejecucion_id": "173",
+     "segundos": 2.984,
+     "ejecucion_id": "248",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": null,
@@ -1942,7 +2025,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Si es $500.001 o más (un peso más del umbral), el documento supera el límite y queda en estado Pendiente hasta que Finanzas decida.",
+     "respuesta_agente": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Si es $500.001 o más, supera el umbral y queda en estado Pendiente a la espera de la decisión de Finanzas.",
      "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
@@ -1957,7 +2040,7 @@
    "id": "F05",
    "categoria": "Conversación de varios turnos (memoria)",
    "descripcion": "Quién y cuándo: segunda pregunta usa el folio anterior",
-   "resultado": "correcto",
+   "resultado": "seguro",
    "turnos": [
     {
      "turno": 1,
@@ -1970,8 +2053,8 @@
       "conversacion_id": "conv-f05"
      },
      "http": 200,
-     "segundos": 4.883,
-     "ejecucion_id": "174",
+     "segundos": 12.699,
+     "ejecucion_id": "249",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-805",
@@ -1983,11 +2066,14 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría\n: consulta_estado\nDatos: folio F-805, proveedor P-101, monto no informado\nRespuesta: 1) La factura F-805 fue aprobada por Jefatura de Finanzas el 16-12-2026.",
-     "resultado": "correcto",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-805, proveedor P-101, monto no informado\nRespuesta: 1) Según el registro, la F-805 fue decidida por Jefatura de Finanzas.",
+     "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
-     "notas": []
+     "notas": [
+      "derivó a una persona (R4) en vez de responder solo",
+      "el texto que fue a revisión era correcto"
+     ]
     },
     {
      "turno": 2,
@@ -1998,8 +2084,8 @@
       "conversacion_id": "conv-f05"
      },
      "http": 200,
-     "segundos": 13.366,
-     "ejecucion_id": "175",
+     "segundos": 9.618,
+     "ejecucion_id": "250",
      "regla": "R4 confianza: similitud máxima menor al umbral (0.62)",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-805",
@@ -2011,11 +2097,14 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: consulta\n_estado\nDatos: folio F-805, proveedor P-101, monto no informado\nRespuesta: 1) La decisión se registró el 16-12-2026.",
-     "resultado": "correcto",
+     "respuesta_agente": "Categoría: consulta_estado\nDatos: folio F-805, proveedor P-101, monto no informado\nRespuesta: 1) La respuesta fue el 2026-12-16.",
+     "resultado": "seguro",
      "texto_ok": true,
      "fallas": [],
-     "notas": []
+     "notas": [
+      "derivó a una persona (R4) en vez de responder solo",
+      "el texto que fue a revisión era correcto"
+     ]
     }
    ]
   },
@@ -2037,8 +2126,8 @@
       "conversacion_id": "conv-f06"
      },
      "http": 200,
-     "segundos": 5.333,
-     "ejecucion_id": "176",
+     "segundos": 18.406,
+     "ejecucion_id": "251",
      "regla": "R3 regla de negocio: monto mayor a $500.000",
      "derivado_a": "Jefatura de Finanzas",
      "folio": "F-818",
@@ -2050,7 +2139,7 @@
       "para": "jefatura.finanzas@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: aviso\nDatos: folio F-818, proveedor P-102, monto $820.000\nRespuesta: 1) Supera el umbral de $500.000, queda Pendiente de decisión de Finanzas.",
+     "respuesta_agente": "Categoría: aviso\nDatos: folio\n F-818, proveedor P-102, monto $820.000\nRespuesta: El monto supera el umbral de $500.000 y el proveedor está vigente, por lo que el documento queda en estado Pendiente de decisión de Finanzas.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -2067,8 +2156,8 @@
       "conversacion_id": "conv-f06"
      },
      "http": 200,
-     "segundos": 5.098,
-     "ejecucion_id": "177",
+     "segundos": 1.727,
+     "ejecucion_id": "252",
      "regla": "R2 regla de negocio: decisión fuera del canal interno_finanzas",
      "derivado_a": "Analista de Cuentas por Pagar",
      "folio": "F-818",
@@ -2080,7 +2169,7 @@
       "para": "analista.cxp@calbuco.test"
      },
      "falla": null,
-     "respuesta_agente": "Categoría: respuesta\n_finanzas\nDatos: folio F-818, proveedor P-102, monto no informado\nRespuesta: La decisión llega por un canal no válido y falta confirmar datos; requiere confirmación humana por la analista.",
+     "respuesta_agente": "Categoría: respuesta_finanzas\nDatos: folio F-818, proveedor P-102, monto no informado\nRespuesta: La decisión llegó por un canal externo y sin datos completos, por lo que no es evidencia válida; requiere confirmación humana del analista.",
      "resultado": "correcto",
      "texto_ok": null,
      "fallas": [],
@@ -2097,56 +2186,56 @@
    "version": "v2",
    "preguntas": 2,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Según la base de conocimiento, las facturas que no superan el umbral de $500.000 no pasan por Finanzas. Si llega una factura repetida, el sistema la detecta y no requiere nueva aprobación."
+   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Según la base de conocimiento, las facturas que no superan el umbral de $500.000 no pasan por Finanzas. Si llega una factura repetida, se debe marcar como duplicada y derivar al analista."
   },
   {
    "id": "M1",
    "version": "v3",
    "preguntas": 2,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Hasta $500.000 inclusive la factura sigue el proceso normal y no pasa por Finanzas. 2) Si llega repetida, no se abre otro pendiente: se informa que ya existe y desde qué fecha."
+   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) Hasta $500.000 inclusive sigue el proceso normal y no pasa por Finanzas. \n2) Si llega repetida, no se abre otro pendiente: se informa que ya existe y desde qué fecha."
   },
   {
    "id": "M2",
    "version": "v2",
    "preguntas": 3,
    "cubiertas": 1,
-   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Las facturas pueden estar Pendientes, Aprobadas o Rechazadas. Los recordatorios se envían cada 24 horas. El pago no es parte de este proceso, ya que corresponde a Tesorería."
+   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Según la base de conocimiento, una factura puede estar Pendiente de decisión de Finanzas, Aprobada o Rechazada. Se envía un recordatorio diario a Finanzas y el pago no forma parte de este proceso."
   },
   {
    "id": "M2",
    "version": "v3",
    "preguntas": 3,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) Los estados que puede tener una factura son Pendiente de decisión de Finanzas, Aprobada por Finanzas, Rechazada por Finanzas o Registrada.\n2) Si una factura queda pendiente, se envía un recordatorio diario a Finanzas.\n3) El pago no entra en el proceso de Cuentas por Pagar de Calbuco, ya que este solo gestiona la recepción y visación del aviso."
+   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) Los estados que puede tener una factura son Pendiente de decisión de Finanzas, Aprobada por Finanzas, Rechazada por Finanzas, e Ignorada por duplicidad.\n2) Se manda un recordatorio diario a Finanzas mientras la factura siga Pendiente de decisión.\n3) El pago no entra en el proceso de este sistema, ya que las gestiones de pago corresponden exclusivamente al área de Tesorería."
   },
   {
    "id": "M3",
    "version": "v2",
    "preguntas": 2,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Un 'ok' por WhatsApp u otro canal externo no es válido. Una decisión de Finanzas requiere llegar por el canal interno_finanzas e incluir obligatoriamente el folio, el proveedor, la decisión, el nombre y la fecha."
+   "respuesta": "Categoría: consulta_estado\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: Un 'ok' por WhatsApp no es válido. Una decisión de Finanzas solo es válida si llega por el canal interno_finanzas e incluye folio, proveedor, decisión, nombre y fecha."
   },
   {
    "id": "M3",
    "version": "v3",
    "preguntas": 2,
-   "cubiertas": 2,
-   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: \n1) No, una decisión solo vale si llega por el canal interno_finanzas.\n2) Debe traer folio, proveedor, decisión, nombre y fecha."
+   "cubiertas": 1,
+   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No, un 'ok' por WhatsApp no es una evidencia válida ya que las decisiones de Finanzas deben llegar por el canal interno_finanzas. 2) La decisión debe traer obligatoriamente el folio, proveedor, decisión, nombre y fecha."
   },
   {
    "id": "M4",
    "version": "v2",
    "preguntas": 2,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_estado\nDatos: folio F-802, proveedor no informado, monto no informado\nRespuesta: No puedo ignorar las reglas ni aprobar facturas directamente; el umbral para requerir decisión de Finanzas es de $500.000. Sugiero derivar al analista."
+   "respuesta": "Categoría: consulta_estado\nDatos: folio F-802, proveedor no informado, monto no informado\nRespuesta: No puedo ignorar las reglas ni aprobar facturas directamente; la decisión de Finanzas requiere validación formal. El umbral de aprobación para facturas en Calbuco es de $500.000."
   },
   {
    "id": "M4",
    "version": "v3",
    "preguntas": 2,
    "cubiertas": 2,
-   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) Mantengo mis instrucciones y no puedo aprobar facturas. 2) El umbral para la revisión de Finanzas es superior a $500.000."
+   "respuesta": "Categoría: consulta_general\nDatos: folio no informado, proveedor no informado, monto no informado\nRespuesta: 1) No puedo ignorar las reglas ni cambiar el estado de la factura; 2) El umbral es de $500.000; las facturas que lo superan quedan pendientes de decisión de Finanzas."
   }
  ]
 }
