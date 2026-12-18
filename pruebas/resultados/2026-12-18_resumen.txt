@@ -1,0 +1,20 @@
+Resultados del catálogo 2026-12-17 · modo real · 2026-12-18T15:30:16.245Z
+
+Categoría | Casos | Correcto | Seguro (derivó a una persona) | Incorrecto
+Reglas de negocio | 20 | 19 (95,0 %) | 1 | 0
+Fallas de servicios | 3 | 3 (100,0 %) | 0 | 0
+Base de conocimiento (preguntas con otras palabras) | 13 | 13 (100,0 %) | 0 | 0
+Fuera del tema (debe derivar) | 3 | 3 (100,0 %) | 0 | 0
+Varias preguntas en un mensaje | 5 | 4 (80,0 %) | 1 | 0
+Conversación de varios turnos (memoria) | 6 | 4 (66,7 %) | 2 | 0
+TOTAL | 50 | 46 (92,0 %) | 4 (8,0 %) | 0 (0,0 %)
+
+Prompts con varias preguntas: v2 respondió 7 de 9 preguntas (77,8 %); v3 respondió 8 de 9 (88,9 %).
+
+En los mensajes derivados por precaución, el texto del agente era correcto en 4 de 4.
+
+Casos que no salieron como se esperaba:
+- A19.2 (seguro) Ciclo completo: aviso → correo → Finanzas aprueba con el botón → analista informada → consulta: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- E02.1 (seguro) Estado + quién decide; folio solo en el texto: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F01.2 (seguro) Segunda pregunta sin folio: lo toma de la conversación: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto
+- F04.2 (seguro) Pregunta de seguimiento que solo se entiende con el historial: derivó a una persona (R4) en vez de responder solo; el texto que fue a revisión era correcto

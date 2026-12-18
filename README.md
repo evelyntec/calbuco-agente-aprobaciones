@@ -10,11 +10,13 @@ Todos los datos son ficticios: folios F-801 a F-899, proveedores P-101 a P-103, 
 | # | Qué leer | Dónde | Para qué |
 |---|---|---|---|
 | 1 | Video de presentación (8 min) | *enlace en la entrega* | Ver el caso, la demo y los resultados |
-| 2 | Informe técnico | *enlace en la entrega* (Google Docs) | Diseño, decisiones, pruebas y limitaciones |
+| 2 | Informe técnico | [Google Docs](https://docs.google.com/document/d/1WvA0Muj6I48tNLN6EqVgIkRL_4gnwEVGF15G9F5UrdQ/edit) | Diseño, decisiones, pruebas y limitaciones |
 | 3 | Este README | aquí | Qué hace el agente y cómo instalarlo paso a paso |
-| 4 | Resultados de las 50 pruebas | [pruebas/resultados/2026-12-17_resumen.txt](pruebas/resultados/2026-12-17_resumen.txt) | Porcentaje correcto por categoría y casos que derivaron a una persona |
-| 5 | Registro de pruebas | *enlace en la entrega* (Google Sheets) | Cada prueba con su número de ejecución |
+| 4 | Resultados de las 50 pruebas | [pruebas/resultados/2026-12-18_resumen.txt](pruebas/resultados/2026-12-18_resumen.txt) | Porcentaje correcto por categoría y casos que derivaron a una persona |
+| 5 | Registro de pruebas | [Google Sheets](https://docs.google.com/spreadsheets/d/1QHY4S8UpvX6DhYOdR5jwoEroEJXr0P4oEpS3HBS4xVs/edit) | Cada prueba con su número de ejecución |
 | 6 | Capturas | [docs/capturas](docs/capturas) | Nombre = prueba + ejecución + qué muestra |
+| 7 | Backlog de 16 componentes | [Google Sheets](https://docs.google.com/spreadsheets/d/1LREmQIbkWw0w9uh22lfhQVmQL5JYkT-NCWf3lVdA7iw/edit) | Estado, definición de terminado y evidencia de cada componente |
+| 8 | Presentación de apoyo | [Google Slides](https://docs.google.com/presentation/d/1VfhY9-BRMLWrxy-MAJoBHTKo0QMUUDfJK0HtfK86hGY/edit) | Resumen visual del caso, resultados y anexos |
 
 ## 1. Descripción
 
@@ -70,7 +72,7 @@ Workflows (carpetas `workflows/gemini` y `workflows/simulador`, con los mismos c
 
 ## 3. Instalación
 
-Requisitos: Windows 10 u 11 con Docker Desktop encendido y Git. Deben estar libres los puertos 5690, 5691, 5692 y 15432. Si el laboratorio del curso está encendido en el mismo equipo, hay que apagarlo antes, porque usa esos mismos puertos.
+Requisitos: Windows 10 u 11 con Docker Desktop encendido y Git, o Linux con Docker y Git (ver «Instalación en Linux» más abajo). Deben estar libres los puertos 5690, 5691, 5692 y 15432. Si el laboratorio del curso está encendido en el mismo equipo, hay que apagarlo antes, porque usa esos mismos puertos.
 
 Hay dos variantes:
 
@@ -100,7 +102,55 @@ Si el paso 11 responde `Cannot POST`, n8n todavía está activando los webhooks:
 
 Para usarlo de verdad, se cambia el valor de la credencial **Token webhook Calbuco** en n8n y se usa ese mismo valor en `%TOKEN%`.
 
-**Acceso desde fuera del equipo (opcional).** Se usa ngrok con una cuenta gratuita, que trae un dominio fijo (`<dominio>.ngrok-free.dev`, en dashboard.ngrok.com › Domains). El authtoken se guarda solo en el equipo, nunca en el repositorio.
+En los pasos 7, 9 y 10, n8n escribe «Error tracking disabled because this release is older than 6 weeks». Es un aviso de n8n, no un error.
+
+### Instalación en Linux
+
+Probada el 18-12-2026 en Linux Mint 22.3 (basado en Ubuntu 24.04), en un equipo sin Docker: unos 26 minutos en total. Los comandos van en la **Terminal**. Para pegar, Ctrl + Shift + V.
+
+Instalar Docker, Compose, Git y curl (una sola vez), dar permiso al usuario y volver a iniciar sesión:
+
+```
+sudo apt update && sudo apt install -y docker.io docker-compose-v2 git curl
+sudo usermod -aG docker $USER
+```
+
+Después de volver a entrar, `docker run --rm hello-world` debe responder «Hello from Docker!». Los pasos del proyecto son los mismos de la tabla:
+
+```
+git clone https://github.com/evelyntec/calbuco-agente-aprobaciones.git
+cd calbuco-agente-aprobaciones
+cp env.ejemplo .env
+docker compose up -d
+curl http://localhost:5690/healthz; echo; curl http://localhost:5691/salud; echo
+```
+
+Abrir http://localhost:5690 en el navegador y crear la cuenta con datos de prueba. Luego:
+
+```
+docker compose exec -T pgvector psql -U lab -d lab_rag -v ON_ERROR_STOP=1 < schema.sql
+docker compose cp credenciales/credenciales_ejemplo.json n8n:/tmp/cred.json
+docker compose exec -T n8n n8n import:credentials --input=/tmp/cred.json
+V=simulador
+docker compose cp workflows/$V n8n:/tmp/flujos
+docker compose exec -T n8n n8n import:workflow --separate --input=/tmp/flujos
+for i in CalbucoBErrores1 CalbucoBCarga001 CalbucoBAgente01 CalbucoBMedicion; do docker compose exec -T n8n n8n publish:workflow --id=$i; done
+docker compose restart n8n
+```
+
+Con `V=gemini` hay que pegar la clave en **Credentials › Gemini real** antes de importar los workflows. Después de esperar unos 30 segundos:
+
+```
+TOKEN=cambiar-este-token
+curl -s -X POST -H "X-Calbuco-Token: $TOKEN" -H "Content-Type: application/json" -d "{}" http://localhost:5690/webhook/calbuco-cargar; echo
+curl -s -H "X-Calbuco-Token: $TOKEN" -H "Content-Type: application/json" --data-binary @pruebas/F3_supera_umbral_F806.json http://localhost:5690/webhook/calbuco-aprobaciones; echo
+```
+
+Resultado de la prueba del 18-12-2026: 5 contenedores en marcha, 6 credenciales y 4 workflows importados, 4 documentos de 768 dimensiones, F3 derivada a la Jefatura de Finanzas con R3 y, al apretar **Aprobar** en Mailpit, el correo «F-806 · Aprobado por Finanzas» para la analista. Capturas en `docs/capturas/L1_linux_mint_prueba_de_humo.png` y `docs/capturas/L2_linux_mint_mailpit_aprobado.png`.
+
+### Acceso desde fuera del equipo (opcional)
+
+Se usa ngrok con una cuenta gratuita, que trae un dominio fijo (`<dominio>.ngrok-free.dev`, en dashboard.ngrok.com › Domains). El authtoken se guarda solo en el equipo, nunca en el repositorio.
 
 ```
 ngrok config add-authtoken <authtoken>
@@ -109,7 +159,7 @@ ngrok http 5690 --url https://<dominio>.ngrok-free.dev
 
 La ventana debe quedar abierta y mostrar `Session Status online` y `Forwarding ... -> http://localhost:5690`. La misma petición del paso 12 funciona cambiando `http://localhost:5690` por `https://<dominio>.ngrok-free.dev`. Si se quiere que n8n muestre esa dirección en sus webhooks, se copia en `URL_PUBLICA` dentro de `.env` (terminada en `/`) y se aplica con `docker compose up -d`.
 
-Dirección usada en la demostración: `https://aptly-surround-moneybags.ngrok-free.dev`. Prueba del 16-12-2026 a las 15:50: sin token respondió 403 y con token 200 en 6 segundos (ejecución 48). Fuera de las demostraciones, el túnel se mantiene apagado.
+Dirección usada en la demostración: `https://aptly-surround-moneybags.ngrok-free.dev`. Prueba del 16-12-2026 a las 15:50: sin token respondió 403 y con token 200 en 6 segundos (ejecución 48). Demo del 18-12-2026, toda por esa dirección: F3 abrió el pendiente de F-806 (ejecución 191), la Jefatura aprobó con el botón del correo a las 13:21, F4 no duplicó el pendiente (192), dos preguntas en un mensaje se respondieron solas (193) y la falla provocada E4 hizo 3 intentos y pasó a Contingencia (194). Capturas D1 a D3 en `docs/capturas`. Fuera de las demostraciones, el túnel se mantiene apagado.
 
 ## 4. Uso
 
@@ -140,7 +190,7 @@ docker compose cp n8n:/tmp/resultados resultados_pruebas
 
 Conviene partir con las tablas limpias (borrar `derivaciones`, `fallas` y `pendientes` y volver a correr `schema.sql`). Con el simulador se usa `MODO=sim`: revisa reglas y correos, pero no el texto.
 
-| Categoría (17-12-2026, Gemini real) | Casos | Correcto | Derivó a una persona | Incorrecto |
+| Categoría (18-12-2026, Gemini real) | Casos | Correcto | Derivó a una persona | Incorrecto |
 |---|---|---|---|---|
 | Reglas de negocio | 20 | 19 | 1 | 0 |
 | Fallas de servicios | 3 | 3 | 0 | 0 |
@@ -150,7 +200,7 @@ Conviene partir con las tablas limpias (borrar `derivaciones`, `fallas` y `pendi
 | Conversación de varios turnos | 6 | 4 | 2 | 0 |
 | **Total** | **50** | **46 (92 %)** | **4 (8 %)** | **0** |
 
-Los 4 casos que derivaron eran consultas de estado o de seguimiento con similitud entre 0,59 y 0,62: la respuesta del agente era correcta, pero quedó bajo el umbral y la regla R4 la mandó a revisión. Es el error del lado seguro. Detalle en `pruebas/resultados`.
+Los 4 casos que derivaron eran consultas de estado o de seguimiento con similitud entre 0,59 y 0,62: la respuesta del agente era correcta, pero quedó bajo el umbral y la regla R4 la mandó a revisión. Es el error del lado seguro. El programa también revisa el texto de esos casos, y en los 4 era correcto. Cada mensaje tardó 9,5 segundos en promedio (ejecuciones 122 a 177). La primera corrida, del 17-12-2026, dio los mismos totales con comprobaciones de texto menos estrictas. Detalle en `pruebas/resultados`.
 
 **Pruebas originales (16).** La carpeta `pruebas` tiene un archivo por prueba. Para enviarlas todas:
 
@@ -216,3 +266,5 @@ Al final de `schema.sql` vienen comentadas otras consultas de revisión (A a G: 
 ## Uso de inteligencia artificial
 
 Se usó Claude (Anthropic) como asistente para ordenar ideas, redactar borradores, generar el código del laboratorio y revisar los textos. Las decisiones de diseño, la ejecución de las pruebas y la verificación de cada resultado son de la autora. Gemini (Google) es un componente del sistema, no una ayuda de redacción.
+
+Además, se usó Gemini (Google) en su aplicación web, modo «Análisis más profundo» (4 Neon), para evaluar el proyecto con una rúbrica estricta antes de la entrega. Sus observaciones (tabla del backlog, retrospectiva, pruebas con revisión del texto, riesgo de los botones del correo, entre otras) fueron revisadas por la autora y las que correspondían se aplicaron.
