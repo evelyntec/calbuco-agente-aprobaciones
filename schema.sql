@@ -75,7 +75,7 @@ CREATE INDEX IF NOT EXISTS fallas_ejecucion_idx ON fallas (ejecucion_id);
 -- ===== Consultas de revisión =====
 -- A) Vectores guardados:   SELECT id, titulo, vector_dims(embedding) AS dimensiones FROM conocimiento_caso_b ORDER BY id;
 -- B) Pendientes:           SELECT folio, proveedor, monto_total, estado, decidido_por FROM pendientes ORDER BY id;
--- C) Pendientes sin respuesta hace más de 2 días (para el recordatorio, aún no automatizado):
+-- C) Pendientes sin respuesta hace más de 2 días (el agente ya envía recordatorios; esta consulta sirve para revisarlos):
 --    SELECT folio, proveedor, fecha_aviso FROM pendientes WHERE estado = 'Pendiente' AND fecha_aviso < now() - interval '2 days';
 -- D) Últimas derivaciones: SELECT ejecucion_id, folio, derivado_a, regla, similitud_max FROM derivaciones ORDER BY id DESC LIMIT 10;
 -- E) Últimas fallas:       SELECT ejecucion_id, folio, nodo, codigo, intentos, categoria, accion FROM fallas ORDER BY id DESC LIMIT 10;

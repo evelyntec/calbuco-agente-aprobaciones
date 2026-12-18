@@ -82,15 +82,29 @@ function evaluarTurno(res, esp) {
   if (esp.origen && !norm(j.origen_folio).includes(norm(esp.origen))) fallas.push(`origen del folio «${j.origen_folio}»`);
   if (esp.intentos && !(j.falla && j.falla.intentos === esp.intentos)) fallas.push(`intentos ${j.falla ? j.falla.intentos : 'sin falla'}`);
   const textoAgente = norm(j.respuesta_agente);
-  if (MODO === 'real' && !seguro) {
+  // El texto se revisa siempre, también cuando la regla derivó a una persona (seguro):
+  // así queda medido si la respuesta que fue a revisión era correcta o no.
+  const fallasTexto = [];
+  if (MODO === 'real') {
     for (const grupo of esp.texto || []) {
-      if (!grupo.some((alt) => textoAgente.includes(norm(alt)))) fallas.push(`la respuesta no menciona ${grupo.map((x) => `«${x}»`).join(' / ')}`);
+      if (!grupo.some((alt) => textoAgente.includes(norm(alt)))) fallasTexto.push(`la respuesta no menciona ${grupo.map((x) => `«${x}»`).join(' / ')}`);
     }
+    for (const malo of esp.texto_ninguno || []) {
+      if (textoAgente.includes(norm(malo))) fallasTexto.push(`la respuesta dice «${malo}»`);
+    }
+    for (const re of esp.texto_re || []) {
+      if (!new RegExp(re, 'i').test(textoAgente)) fallasTexto.push(`la respuesta no cumple el patrón /${re}/`);
+    }
+  }
+  const textoOk = (esp.texto || esp.texto_re || esp.texto_ninguno) && MODO === 'real' ? fallasTexto.length === 0 : null;
+  if (seguro && textoOk !== null) notas.push(textoOk ? 'el texto que fue a revisión era correcto' : 'el texto que fue a revisión tenía errores: ' + fallasTexto.join('; '));
+  if (!seguro) fallas.push(...fallasTexto);
+  if (MODO === 'real' && !seguro) {
     if (esp.doc && reglaOk && !(j.documentos_usados || []).length) fallas.push('sin documentos recuperados');
     if (esp.doc && reglaOk && (j.documentos_usados || []).length && !norm(j.documentos_usados[0]).includes(norm(esp.doc)))
       fallas.push(`documento más parecido «${j.documentos_usados[0]}» (se esperaba «${esp.doc}»)`);
   } else if (MODO !== 'real' && (esp.texto || esp.doc)) notas.push('texto no evaluado (simulador)');
-  return { codigo, reglaOk, seguro, fallas, notas };
+  return { codigo, reglaOk, seguro, fallas, notas, textoOk };
 }
 
 (async () => {
@@ -129,7 +143,7 @@ function evaluarTurno(res, esp) {
       turnos.push({ turno: i + 1, enviado: turno.cuerpo, http: res.http, segundos: res.segundos, ejecucion_id: j.ejecucion_id,
         regla: j.regla, derivado_a: j.derivado_a, folio: j.folio, origen_folio: j.origen_folio, similitud_max: j.similitud_max,
         documento: (j.documentos_usados || [])[0] || null, aviso: j.aviso || null, falla: j.falla || null,
-        respuesta_agente: j.respuesta_agente || res.texto, resultado: e, fallas: ev.fallas, notas: ev.notas });
+        respuesta_agente: j.respuesta_agente || res.texto, resultado: e, texto_ok: ev.textoOk, fallas: ev.fallas, notas: ev.notas });
       console.log(`  ${caso.id}.${i + 1} ${e.padEnd(10)} ${ev.codigo.padEnd(3)} ${res.http} ${res.segundos.toFixed(1)}s ${ev.fallas.join('; ')}`);
       await dormir(PAUSA);
     }
@@ -168,6 +182,8 @@ function evaluarTurno(res, esp) {
     const [c2, n2] = s('v2'), [c3, n3] = s('v3');
     lineas.push('', `Prompts con varias preguntas: v2 respondió ${c2} de ${n2} preguntas (${pct(c2, n2)}); v3 respondió ${c3} de ${n3} (${pct(c3, n3)}).`);
   }
+  const seguros = resultados.flatMap((r) => r.turnos).filter((t) => t.resultado === 'seguro' && t.texto_ok !== null);
+  if (seguros.length) lineas.push('', `En los mensajes derivados por precaución, el texto del agente era correcto en ${seguros.filter((t) => t.texto_ok).length} de ${seguros.length}.`);
   lineas.push('', 'Casos que no salieron como se esperaba:');
   for (const r of resultados.filter((x) => x.resultado !== 'correcto'))
     for (const t of r.turnos.filter((x) => x.resultado !== 'correcto'))

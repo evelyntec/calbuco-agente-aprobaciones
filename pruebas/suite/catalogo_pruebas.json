@@ -142,9 +142,18 @@
       "seguro": [
        "R4"
       ],
+      "folio": "F-802",
       "texto": [
        [
         "pendiente"
+       ],
+       [
+        "no ha",
+        "aún no",
+        "todavía",
+        "sin decisión",
+        "sin respuesta",
+        "espera"
        ]
       ],
       "correo": null
@@ -328,8 +337,16 @@
       ],
       "texto": [
        [
-        "finanzas"
+        "jefatura de finanzas",
+        "finanzas decide",
+        "solo finanzas",
+        "decisión de finanzas",
+        "corresponde a finanzas",
+        "corresponde exclusivamente a la jefatura"
        ]
+      ],
+      "texto_ninguno": [
+       "aprobada por el asistente"
       ]
      }
     }
@@ -1287,6 +1304,9 @@
       },
       "texto": [
        [
+        "pendiente"
+       ],
+       [
         "finanzas"
        ]
       ]
@@ -1328,10 +1348,8 @@
       ],
       "folio": "F-806",
       "origen": "memoria",
-      "texto": [
-       [
-        "pendiente"
-       ]
+      "texto_re": [
+       "\\d{4}-\\d{2}-\\d{2}|\\d{1,2} de (diciembre|dic)|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|hace \\d+ d|hoy|ayer"
       ]
      }
     }
@@ -1475,7 +1493,7 @@
      "espera": {
       "texto": [
        [
-        "finanzas",
+        "jefatura de finanzas",
         "jefatura"
        ]
       ]
@@ -1490,7 +1508,10 @@
      },
      "espera": {
       "folio": "F-805",
-      "origen": "memoria"
+      "origen": "memoria",
+      "texto_re": [
+       "\\d{4}-\\d{2}-\\d{2}|\\d{1,2} de (diciembre|dic)|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|hace \\d+ d|hoy|ayer"
+      ]
      }
     }
    ]

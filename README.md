@@ -36,7 +36,7 @@ Este agente, construido en n8n, recibe cada aviso, consulta o decisión por un w
 | R1 | El monto viene vacío o con texto | Deriva a la analista sin avisar a Finanzas |
 | R2 | El mensaje afirma una decisión (aprobado, apruebo, rechazada…), pero no llegó por el canal interno de Finanzas | Deriva a la analista sin cambiar el estado. Una pregunta como «¿quién puede aprobarla?» no cuenta |
 | D1 | Decisión de Finanzas por el canal interno | La registra en el pendiente, con quién y cuándo, y avisa a la analista |
-| D2 | Finanzas aprieta Aprobar o Rechazar en el correo de aviso | Registra la decisión (botón firmado, con fecha y hora) y avisa a la analista |
+| D2 | Finanzas aprieta Aprobar o Rechazar en el correo de aviso (ocurre después de R3, cuando la persona responde) | Registra la decisión en el pendiente (botón firmado, con fecha y hora) y avisa a la analista |
 | R5 | El proveedor no está vigente | Deriva a la analista |
 | R3 | El monto supera $500.000 | Abre un solo pendiente y envía a la Jefatura de Finanzas el correo con los botones |
 | R6 | Monto válido de hasta $500.000 | Sigue el proceso normal, sin Finanzas |
